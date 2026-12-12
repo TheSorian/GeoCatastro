@@ -1,60 +1,78 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import {
   StyleSheet,
   View,
   Text,
   Modal,
-  SafeAreaView,
   TouchableOpacity,
   ActivityIndicator,
   StatusBar,
-  Platform,
-  Linking
+  Linking,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
+import { getPdfViewerHtml } from '../../services/cadastre/injectedScripts';
 
 const FichaWebViewModal = ({
   visible,
   onClose,
   title,
+  mode = 'web',
   url,
   injectedJs,
+  headers,
+  accentColor = '#0066cc',
   pdfUrl,
   pdfDataUrl,
+  pdfBase64,
+  portalUrl,
+  onSwitchToPortal,
   onSharePdf,
-  onMessage
+  onMessage,
 }) => {
   const webViewRef = useRef(null);
 
+  const webViewSource = useMemo(() => {
+    if (mode === 'pdf' && pdfBase64) {
+      return { html: getPdfViewerHtml(pdfBase64, title, accentColor) };
+    }
+    const sourceObj = { uri: url || 'about:blank' };
+    if (headers && Object.keys(headers).length > 0) {
+      sourceObj.headers = headers;
+    }
+    return sourceObj;
+  }, [mode, pdfBase64, title, accentColor, url, headers]);
+
+  const canShare = !!(pdfDataUrl || pdfUrl || pdfBase64);
+
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="light-content" backgroundColor="#cc0000" translucent={true} />
-        
-        <View style={styles.header}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: accentColor }]}
+        edges={['top', 'bottom', 'left', 'right']}
+      >
+        <StatusBar barStyle="light-content" backgroundColor={accentColor} />
+
+        <View style={[styles.header, { backgroundColor: accentColor }]}>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {title || 'Ficha Catastral'}
           </Text>
 
           <View style={styles.headerButtonsRow}>
-            {(pdfDataUrl || pdfUrl) && (
-              <TouchableOpacity
-                onPress={onSharePdf}
-                style={styles.btnShare}
-              >
-                <Text style={styles.btnShareText}>📤 Guardar / Compartir</Text>
+            {canShare && (
+              <TouchableOpacity onPress={onSharePdf} style={styles.btnShare}>
+                <Text style={[styles.btnShareText, { color: accentColor }]}>📤 PDF</Text>
               </TouchableOpacity>
             )}
 
-            <TouchableOpacity
-              onPress={onClose}
-              style={styles.btnClose}
-            >
-              <Text style={styles.btnCloseText}>Cerrar ✕</Text>
+            {mode === 'pdf' && !!portalUrl && (
+              <TouchableOpacity onPress={onSwitchToPortal} style={styles.btnPortal}>
+                <Text style={styles.btnPortalText}>🌐 Portal</Text>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity onPress={onClose} style={styles.btnClose}>
+              <Text style={styles.btnCloseText}>✕</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -62,15 +80,10 @@ const FichaWebViewModal = ({
         <View style={styles.webViewContainer}>
           {visible && (
             <WebView
+              key={`${mode}_${url || 'pdf'}`}
               ref={webViewRef}
-              source={{
-                uri: url,
-                headers: {
-                  'Referer': 'https://ssl6.gipuzkoa.eus/'
-                }
-              }}
-              injectedJavaScript={injectedJs}
-              injectedJavaScriptBeforeContentLoaded={injectedJs}
+              source={webViewSource}
+              injectedJavaScript={mode === 'web' ? injectedJs : undefined}
               injectedJavaScriptForMainFrameOnly={false}
               onMessage={onMessage}
               javaScriptEnabled={true}
@@ -80,16 +93,17 @@ const FichaWebViewModal = ({
               allowUniversalAccessFromFileURLs={true}
               setSupportMultipleWindows={false}
               javaScriptCanOpenWindowsAutomatically={true}
-              startInLoadingState={true}
+              startInLoadingState={mode === 'web'}
               scalesPageToFit={true}
               originWhitelist={['*']}
               mixedContentMode="always"
               onShouldStartLoadWithRequest={(request) => {
                 if (
-                  request.url.endsWith('.pdf') ||
-                  request.url.includes('blob:') ||
-                  request.url.startsWith('intent:') ||
-                  request.url.startsWith('market:')
+                  request.url &&
+                  (request.url.endsWith('.pdf') ||
+                    request.url.includes('blob:') ||
+                    request.url.startsWith('intent:') ||
+                    request.url.startsWith('market:'))
                 ) {
                   Linking.openURL(request.url).catch(() => {});
                   return false;
@@ -98,8 +112,8 @@ const FichaWebViewModal = ({
               }}
               renderLoading={() => (
                 <View style={styles.loadingContainer}>
-                  <ActivityIndicator size="large" color="#cc0000" />
-                  <Text style={styles.loadingText}>Cargando y autorrellenando Ficha...</Text>
+                  <ActivityIndicator size="large" color={accentColor} />
+                  <Text style={styles.loadingText}>Cargando ficha oficial...</Text>
                 </View>
               )}
             />
@@ -113,27 +127,25 @@ const FichaWebViewModal = ({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#cc0000',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) : 0,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#cc0000',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   headerTitle: {
     color: '#fff',
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: 'bold',
     flex: 1,
+    marginRight: 8,
   },
   headerButtonsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   btnShare: {
     backgroundColor: '#fff',
@@ -142,15 +154,27 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   btnShareText: {
-    color: '#cc0000',
+    fontWeight: 'bold',
+    fontSize: 12,
+  },
+  btnPortal: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.5)',
+  },
+  btnPortalText: {
+    color: '#fff',
     fontWeight: 'bold',
     fontSize: 12,
   },
   btnClose: {
     backgroundColor: 'rgba(255,255,255,0.25)',
     borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   btnCloseText: {
     color: '#fff',

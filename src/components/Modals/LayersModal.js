@@ -6,139 +6,332 @@ import {
   Modal,
   TouchableOpacity,
   ScrollView,
-  Switch
+  Switch,
 } from 'react-native';
+import { useAppTheme } from '../../utils/theme';
+
+const PNOA_HIST_YEARS = [
+  { key: 'PNOA2020', label: '2020' },
+  { key: 'PNOA2015', label: '2015' },
+  { key: 'PNOA2010', label: '2010' },
+  { key: 'PNOA2006', label: '2006' },
+];
 
 const LayersModal = ({
   visible,
   onClose,
   activeBaseLayer,
   onSelectBaseLayer,
+  pnoaHistYear = 'PNOA2010',
+  onSelectPnoaHistYear,
   catastroVisible,
   onToggleCatastro,
   catastroOpacity,
   onSetCatastroOpacity,
   ignLabelsVisible,
-  onToggleIgnLabels
+  onToggleIgnLabels,
+  sigpacVisible,
+  onToggleSigpac,
+  sigpacOpacity = 0.75,
+  onSetSigpacOpacity,
+  mdtVisible,
+  onToggleMdt,
+  showFavoritesOnMap,
+  onToggleFavoritesOnMap,
 }) => {
+  const { colors } = useAppTheme();
+
+  const renderBaseCard = (key, icon, label) => {
+    const active = activeBaseLayer === key;
+    return (
+      <TouchableOpacity
+        key={key}
+        style={[
+          styles.baseLayerCard,
+          { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+          active && { borderColor: colors.primary, backgroundColor: colors.primaryBg },
+        ]}
+        onPress={() => onSelectBaseLayer(key)}
+      >
+        <Text style={styles.baseLayerIcon}>{icon}</Text>
+        <Text
+          style={[
+            styles.baseLayerText,
+            { color: colors.textSecondary },
+            active && { color: colors.primary, fontWeight: 'bold' },
+          ]}
+        >
+          {label}
+        </Text>
+      </TouchableOpacity>
+    );
+  };
+
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View style={styles.modalBackdrop}>
-        <View style={styles.layersModalCard}>
+    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
+      <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
+        <View style={[styles.layersModalCard, { backgroundColor: colors.surface }]}>
           <View style={styles.layersModalHeader}>
-            <Text style={styles.layersModalTitle}>🥞 Capas del Mapa</Text>
+            <Text style={[styles.layersModalTitle, { color: colors.text }]}>🥞 Capas del Mapa</Text>
             <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
-              <Text style={styles.modalCloseBtnText}>✕</Text>
+              <Text style={[styles.modalCloseBtnText, { color: colors.textMuted }]}>✕</Text>
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={{ maxHeight: 420 }}>
-            {/* Sección 1: Mapa Base */}
-            <Text style={styles.layersSectionTitle}>MAPA BASE</Text>
+          <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
+            <Text style={[styles.layersSectionTitle, { color: colors.textMuted }]}>MAPA BASE</Text>
             <View style={styles.baseLayersGrid}>
-              <TouchableOpacity
-                style={[styles.baseLayerCard, activeBaseLayer === 'osm' && styles.baseLayerCardActive]}
-                onPress={() => onSelectBaseLayer('osm')}
-              >
-                <Text style={styles.baseLayerIcon}>🗺️</Text>
-                <Text style={[styles.baseLayerText, activeBaseLayer === 'osm' && styles.baseLayerTextActive]}>
-                  Callejero (OSM)
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.baseLayerCard, activeBaseLayer === 'ign_base' && styles.baseLayerCardActive]}
-                onPress={() => onSelectBaseLayer('ign_base')}
-              >
-                <Text style={styles.baseLayerIcon}>🇪🇸</Text>
-                <Text style={[styles.baseLayerText, activeBaseLayer === 'ign_base' && styles.baseLayerTextActive]}>
-                  Topográfico (IGN)
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.baseLayerCard, activeBaseLayer === 'ign_pnoa' && styles.baseLayerCardActive]}
-                onPress={() => onSelectBaseLayer('ign_pnoa')}
-              >
-                <Text style={styles.baseLayerIcon}>🛰️</Text>
-                <Text style={[styles.baseLayerText, activeBaseLayer === 'ign_pnoa' && styles.baseLayerTextActive]}>
-                  Ortofoto PNOA (IGN)
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.baseLayerCard, activeBaseLayer === 'esri_sat' && styles.baseLayerCardActive]}
-                onPress={() => onSelectBaseLayer('esri_sat')}
-              >
-                <Text style={styles.baseLayerIcon}>🌍</Text>
-                <Text style={[styles.baseLayerText, activeBaseLayer === 'esri_sat' && styles.baseLayerTextActive]}>
-                  Satélite (Esri)
-                </Text>
-              </TouchableOpacity>
+              {renderBaseCard('osm', '🗺️', 'Callejero (OSM)')}
+              {renderBaseCard('ign_base', '🇪🇸', 'Topográfico (IGN)')}
+              {renderBaseCard('ign_pnoa', '🛰️', 'Ortofoto PNOA (IGN)')}
+              {renderBaseCard('esri_sat', '🌍', 'Satélite (Esri)')}
+              {renderBaseCard('ign_pnoa_hist', '🕰️', 'PNOA Histórico')}
             </View>
 
-            {/* Sección 2: Capas Superpuestas */}
-            <Text style={[styles.layersSectionTitle, { marginTop: 16 }]}>CAPAS SUPERPUESTAS</Text>
-            
-            {/* Capa Catastro Unificada */}
-            <View style={styles.overlayItemBox}>
+            {activeBaseLayer === 'ign_pnoa_hist' && (
+              <View
+                style={[
+                  styles.overlayItemBox,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: colors.border,
+                    marginTop: 10,
+                  },
+                ]}
+              >
+                <Text style={[styles.opacityLabel, { color: colors.textSecondary }]}>
+                  Año de Ortofoto Histórica IGN:
+                </Text>
+                <View style={styles.opacityPillsRow}>
+                  {PNOA_HIST_YEARS.map((item) => {
+                    const active = pnoaHistYear === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        style={[
+                          styles.opacityPill,
+                          { backgroundColor: colors.border },
+                          active && { backgroundColor: colors.primary },
+                        ]}
+                        onPress={() => onSelectPnoaHistYear?.(item.key)}
+                      >
+                        <Text
+                          style={[
+                            styles.opacityPillText,
+                            { color: colors.textSecondary },
+                            active && { color: colors.primaryText, fontWeight: 'bold' },
+                          ]}
+                        >
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            <Text style={[styles.layersSectionTitle, { color: colors.textMuted, marginTop: 16 }]}>
+              CAPAS SUPERPUESTAS
+            </Text>
+
+            {/* Catastro */}
+            <View
+              style={[
+                styles.overlayItemBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+              ]}
+            >
               <View style={styles.overlayItemRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.overlayItemTitle}>🏛️ Catastro</Text>
-                  <Text style={styles.overlayItemSub}>Lindes y parcelas oficiales</Text>
+                  <Text style={[styles.overlayItemTitle, { color: colors.text }]}>🏛️ Catastro</Text>
+                  <Text style={[styles.overlayItemSub, { color: colors.textMuted }]}>
+                    Lindes y parcelas oficiales
+                  </Text>
                 </View>
                 <Switch
                   value={catastroVisible}
                   onValueChange={onToggleCatastro}
-                  trackColor={{ false: '#ccc', true: '#99c2ff' }}
-                  thumbColor={catastroVisible ? '#0066cc' : '#f4f4f4'}
+                  trackColor={{ false: colors.borderStrong, true: colors.primaryBorder }}
+                  thumbColor={catastroVisible ? colors.primary : '#f4f4f4'}
                 />
               </View>
 
               {catastroVisible && (
-                <View style={styles.opacityControlsContainer}>
-                  <Text style={styles.opacityLabel}>Opacidad: {Math.round(catastroOpacity * 100)}%</Text>
+                <View style={[styles.opacityControlsContainer, { borderTopColor: colors.border }]}>
+                  <Text style={[styles.opacityLabel, { color: colors.textSecondary }]}>
+                    Opacidad: {Math.round(catastroOpacity * 100)}%
+                  </Text>
                   <View style={styles.opacityPillsRow}>
-                    {[0.25, 0.50, 0.75, 1.0].map((val) => (
-                      <TouchableOpacity
-                        key={val}
-                        style={[styles.opacityPill, catastroOpacity === val && styles.opacityPillActive]}
-                        onPress={() => onSetCatastroOpacity(val)}
-                      >
-                        <Text style={[styles.opacityPillText, catastroOpacity === val && styles.opacityPillTextActive]}>
-                          {Math.round(val * 100)}%
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
+                    {[0.25, 0.5, 0.75, 1.0].map((val) => {
+                      const active = catastroOpacity === val;
+                      return (
+                        <TouchableOpacity
+                          key={val}
+                          style={[
+                            styles.opacityPill,
+                            { backgroundColor: colors.border },
+                            active && { backgroundColor: colors.primary },
+                          ]}
+                          onPress={() => onSetCatastroOpacity(val)}
+                        >
+                          <Text
+                            style={[
+                              styles.opacityPillText,
+                              { color: colors.textSecondary },
+                              active && { color: colors.primaryText, fontWeight: 'bold' },
+                            ]}
+                          >
+                            {Math.round(val * 100)}%
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
                   </View>
                 </View>
               )}
             </View>
 
-            {/* Capa Rotulación IGN */}
-            <View style={[styles.overlayItemBox, { marginTop: 10 }]}>
+            {/* SIGPAC */}
+            <View
+              style={[
+                styles.overlayItemBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginTop: 10 },
+              ]}
+            >
               <View style={styles.overlayItemRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.overlayItemTitle}>🏷️ Rotulación de Calles (IGN)</Text>
-                  <Text style={styles.overlayItemSub}>Toponimia y nombres sobre ortofotos</Text>
+                  <Text style={[styles.overlayItemTitle, { color: colors.text }]}>
+                    🌾 SIGPAC (Recintos)
+                  </Text>
+                  <Text style={[styles.overlayItemSub, { color: colors.textMuted }]}>
+                    Recintos y usos agrícolas oficiales (MAPA)
+                  </Text>
+                </View>
+                <Switch
+                  value={sigpacVisible}
+                  onValueChange={onToggleSigpac}
+                  trackColor={{ false: colors.borderStrong, true: colors.primaryBorder }}
+                  thumbColor={sigpacVisible ? colors.primary : '#f4f4f4'}
+                />
+              </View>
+
+              {sigpacVisible && (
+                <View style={[styles.opacityControlsContainer, { borderTopColor: colors.border }]}>
+                  <Text style={[styles.opacityLabel, { color: colors.textSecondary }]}>
+                    Opacidad SIGPAC: {Math.round(sigpacOpacity * 100)}%
+                  </Text>
+                  <View style={styles.opacityPillsRow}>
+                    {[0.25, 0.5, 0.75, 1.0].map((val) => {
+                      const active = sigpacOpacity === val;
+                      return (
+                        <TouchableOpacity
+                          key={val}
+                          style={[
+                            styles.opacityPill,
+                            { backgroundColor: colors.border },
+                            active && { backgroundColor: colors.primary },
+                          ]}
+                          onPress={() => onSetSigpacOpacity?.(val)}
+                        >
+                          <Text
+                            style={[
+                              styles.opacityPillText,
+                              { color: colors.textSecondary },
+                              active && { color: colors.primaryText, fontWeight: 'bold' },
+                            ]}
+                          >
+                            {Math.round(val * 100)}%
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
+            </View>
+
+            {/* Curvas de Nivel IGN MDT */}
+            <View
+              style={[
+                styles.overlayItemBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginTop: 10 },
+              ]}
+            >
+              <View style={styles.overlayItemRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.overlayItemTitle, { color: colors.text }]}>
+                    ⛰️ Curvas de Nivel (IGN MDT)
+                  </Text>
+                  <Text style={[styles.overlayItemSub, { color: colors.textMuted }]}>
+                    Altimetría y relieve del terreno
+                  </Text>
+                </View>
+                <Switch
+                  value={mdtVisible}
+                  onValueChange={onToggleMdt}
+                  trackColor={{ false: colors.borderStrong, true: colors.primaryBorder }}
+                  thumbColor={mdtVisible ? colors.primary : '#f4f4f4'}
+                />
+              </View>
+            </View>
+
+            {/* Rotulación IGN */}
+            <View
+              style={[
+                styles.overlayItemBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginTop: 10 },
+              ]}
+            >
+              <View style={styles.overlayItemRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.overlayItemTitle, { color: colors.text }]}>
+                    🏷️ Rotulación de Calles (IGN)
+                  </Text>
+                  <Text style={[styles.overlayItemSub, { color: colors.textMuted }]}>
+                    Toponimia y nombres sobre ortofotos
+                  </Text>
                 </View>
                 <Switch
                   value={ignLabelsVisible}
                   onValueChange={onToggleIgnLabels}
-                  trackColor={{ false: '#ccc', true: '#99c2ff' }}
-                  thumbColor={ignLabelsVisible ? '#0066cc' : '#f4f4f4'}
+                  trackColor={{ false: colors.borderStrong, true: colors.primaryBorder }}
+                  thumbColor={ignLabelsVisible ? colors.primary : '#f4f4f4'}
+                />
+              </View>
+            </View>
+
+            {/* Pines de Favoritos */}
+            <View
+              style={[
+                styles.overlayItemBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginTop: 10 },
+              ]}
+            >
+              <View style={styles.overlayItemRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.overlayItemTitle, { color: colors.text }]}>
+                    ⭐ Pines de Favoritos
+                  </Text>
+                  <Text style={[styles.overlayItemSub, { color: colors.textMuted }]}>
+                    Muestra tus fincas guardadas en el mapa
+                  </Text>
+                </View>
+                <Switch
+                  value={showFavoritesOnMap}
+                  onValueChange={onToggleFavoritesOnMap}
+                  trackColor={{ false: colors.borderStrong, true: colors.warningBorder }}
+                  thumbColor={showFavoritesOnMap ? colors.warning : '#f4f4f4'}
                 />
               </View>
             </View>
           </ScrollView>
 
-          <TouchableOpacity style={styles.modalAcceptBtn} onPress={onClose}>
-            <Text style={styles.modalAcceptBtnText}>Aceptar</Text>
+          <TouchableOpacity
+            style={[styles.modalAcceptBtn, { backgroundColor: colors.primary }]}
+            onPress={onClose}
+          >
+            <Text style={[styles.modalAcceptBtnText, { color: colors.primaryText }]}>Aceptar</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -149,13 +342,11 @@ const LayersModal = ({
 const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   layersModalCard: {
-    backgroundColor: 'white',
     borderRadius: 16,
     width: '100%',
     maxWidth: 420,
@@ -171,20 +362,17 @@ const styles = StyleSheet.create({
   layersModalTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#111',
   },
   modalCloseBtn: {
     padding: 4,
   },
   modalCloseBtnText: {
     fontSize: 16,
-    color: '#888',
     fontWeight: 'bold',
   },
   layersSectionTitle: {
     fontSize: 11,
     fontWeight: 'bold',
-    color: '#888',
     letterSpacing: 1,
     marginBottom: 8,
   },
@@ -195,16 +383,10 @@ const styles = StyleSheet.create({
   },
   baseLayerCard: {
     width: '48%',
-    backgroundColor: '#f8f9fa',
     borderWidth: 1.5,
-    borderColor: '#e9ecef',
     borderRadius: 10,
     padding: 10,
     alignItems: 'center',
-  },
-  baseLayerCardActive: {
-    borderColor: '#0066cc',
-    backgroundColor: '#e6f2ff',
   },
   baseLayerIcon: {
     fontSize: 22,
@@ -212,18 +394,11 @@ const styles = StyleSheet.create({
   },
   baseLayerText: {
     fontSize: 11,
-    color: '#555',
     textAlign: 'center',
     fontWeight: '500',
   },
-  baseLayerTextActive: {
-    color: '#0066cc',
-    fontWeight: 'bold',
-  },
   overlayItemBox: {
-    backgroundColor: '#f8f9fa',
     borderWidth: 1,
-    borderColor: '#e9ecef',
     borderRadius: 10,
     padding: 12,
   },
@@ -235,22 +410,18 @@ const styles = StyleSheet.create({
   overlayItemTitle: {
     fontSize: 13,
     fontWeight: 'bold',
-    color: '#333',
   },
   overlayItemSub: {
     fontSize: 11,
-    color: '#888',
     marginTop: 2,
   },
   opacityControlsContainer: {
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#e9ecef',
   },
   opacityLabel: {
     fontSize: 11,
-    color: '#666',
     marginBottom: 6,
     fontWeight: '600',
   },
@@ -262,30 +433,19 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 5,
     borderRadius: 6,
-    backgroundColor: '#eee',
     alignItems: 'center',
-  },
-  opacityPillActive: {
-    backgroundColor: '#0066cc',
   },
   opacityPillText: {
     fontSize: 11,
-    color: '#555',
     fontWeight: '600',
-  },
-  opacityPillTextActive: {
-    color: 'white',
-    fontWeight: 'bold',
   },
   modalAcceptBtn: {
     marginTop: 16,
-    backgroundColor: '#0066cc',
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
   },
   modalAcceptBtnText: {
-    color: 'white',
     fontWeight: 'bold',
     fontSize: 13,
   },

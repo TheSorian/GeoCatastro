@@ -11,7 +11,7 @@ class HeadingTracker {
   }
 
   /**
-   * Solicita permisos de ubicación
+   * Solicita permisos de ubicación.
    */
   async requestPermissions() {
     const { status } = await Location.requestForegroundPermissionsAsync();
@@ -19,14 +19,14 @@ class HeadingTracker {
   }
 
   /**
-   * Obtiene la posición actual única
+   * Obtiene la posición actual única.
    */
   async getCurrentPosition() {
     const hasPermission = await this.requestPermissions();
     if (!hasPermission) throw new Error('Permiso de ubicación no concedido');
 
     const loc = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.High
+      accuracy: Location.Accuracy.High,
     });
     if (loc?.coords) {
       this.currentPosition = loc.coords;
@@ -38,7 +38,7 @@ class HeadingTracker {
   }
 
   /**
-   * Inicia el seguimiento en vivo de ubicación y rumbo
+   * Inicia el seguimiento en vivo de ubicación y rumbo.
    */
   async startTracking(callback) {
     if (callback) this.listeners.add(callback);
@@ -52,10 +52,9 @@ class HeadingTracker {
 
     this.isTracking = true;
 
-    // Notificar posición inicial de inmediato
     this.getCurrentPosition()
       .then((coords) => {
-        if (coords) {
+        if (coords && this.isTracking) {
           this.currentPosition = coords;
           this._notify();
         }
@@ -63,32 +62,28 @@ class HeadingTracker {
       .catch(() => {});
 
     try {
-      // 1. Suscripción a cambios de posición
       this.positionSubscription = await Location.watchPositionAsync(
         {
           accuracy: Location.Accuracy.High,
           timeInterval: 1000,
-          distanceInterval: 1
+          distanceInterval: 1,
         },
         (loc) => {
-          if (loc?.coords) {
-            this.currentPosition = loc.coords;
-            if (loc.coords.heading !== undefined && loc.coords.heading !== null && loc.coords.heading >= 0) {
-              this.currentHeading = loc.coords.heading;
-            }
-            this._notify();
+          if (!this.isTracking || !loc?.coords) return;
+          this.currentPosition = loc.coords;
+          if (loc.coords.heading !== undefined && loc.coords.heading !== null && loc.coords.heading >= 0) {
+            this.currentHeading = loc.coords.heading;
           }
+          this._notify();
         }
       );
 
-      // 2. Suscripción al magnetómetro/brújula para rumbo en tiempo real
       this.headingSubscription = await Location.watchHeadingAsync((headingData) => {
-        if (headingData) {
-          const headingVal = headingData.trueHeading >= 0 ? headingData.trueHeading : headingData.magHeading;
-          if (headingVal !== undefined && headingVal !== null && !isNaN(headingVal)) {
-            this.currentHeading = headingVal;
-            this._notify();
-          }
+        if (!this.isTracking || !headingData) return;
+        const headingVal = headingData.trueHeading >= 0 ? headingData.trueHeading : headingData.magHeading;
+        if (headingVal !== undefined && headingVal !== null && !isNaN(headingVal)) {
+          this.currentHeading = headingVal;
+          this._notify();
         }
       });
     } catch (e) {
@@ -97,20 +92,32 @@ class HeadingTracker {
   }
 
   /**
-   * Detiene el seguimiento
+   * Detiene todos los listeners y suscripciones activas.
+   */
+  stopAll() {
+    this.listeners.clear();
+    if (this.positionSubscription) {
+      this.positionSubscription.remove();
+      this.positionSubscription = null;
+    }
+    if (this.headingSubscription) {
+      this.headingSubscription.remove();
+      this.headingSubscription = null;
+    }
+    this.isTracking = false;
+  }
+
+  /**
+   * Detiene un callback concreto, o todo si no se especifica callback.
    */
   stopTracking(callback) {
-    if (callback) this.listeners.delete(callback);
+    if (!callback) {
+      this.stopAll();
+      return;
+    }
+    this.listeners.delete(callback);
     if (this.listeners.size === 0) {
-      if (this.positionSubscription) {
-        this.positionSubscription.remove();
-        this.positionSubscription = null;
-      }
-      if (this.headingSubscription) {
-        this.headingSubscription.remove();
-        this.headingSubscription = null;
-      }
-      this.isTracking = false;
+      this.stopAll();
     }
   }
 
@@ -120,7 +127,7 @@ class HeadingTracker {
       lat: this.currentPosition.latitude,
       lon: this.currentPosition.longitude,
       heading: this.currentHeading,
-      accuracy: this.currentPosition.accuracy
+      accuracy: this.currentPosition.accuracy,
     };
     this.listeners.forEach((fn) => {
       try {

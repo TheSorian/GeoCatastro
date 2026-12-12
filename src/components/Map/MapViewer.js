@@ -1,4 +1,4 @@
-import React, { forwardRef, useImperativeHandle, useRef } from 'react';
+import React, { forwardRef, memo, useImperativeHandle, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { getLeafletHtml } from './mapTemplate';
@@ -8,21 +8,39 @@ const MapViewer = forwardRef(({
   onMapMoved,
   onMeasureUpdate,
   onMeasureTapGeoquery,
-  style
+  onFavoritePinClick,
+  onMapReady,
+  style,
 }, ref) => {
   const webViewRef = useRef(null);
+  const isReadyRef = useRef(false);
+  const pendingQueueRef = useRef([]);
+
+  const source = useMemo(() => ({ html: getLeafletHtml() }), []);
 
   useImperativeHandle(ref, () => ({
     postMessage: (message) => {
       const msgStr = typeof message === 'string' ? message : JSON.stringify(message);
+      if (!isReadyRef.current) {
+        pendingQueueRef.current.push(msgStr);
+        return;
+      }
       webViewRef.current?.postMessage(msgStr);
-    }
+    },
   }));
 
   const handleMessage = (e) => {
     try {
       const data = JSON.parse(e.nativeEvent.data);
-      if (data.type === 'MAP_CLICK') {
+      if (data.type === 'MAP_READY') {
+        isReadyRef.current = true;
+        if (pendingQueueRef.current.length > 0) {
+          const queue = pendingQueueRef.current;
+          pendingQueueRef.current = [];
+          queue.forEach((msgStr) => webViewRef.current?.postMessage(msgStr));
+        }
+        onMapReady?.();
+      } else if (data.type === 'MAP_CLICK') {
         onMapClick?.(data.lat, data.lon);
       } else if (data.type === 'MAP_MOVED') {
         onMapMoved?.(data.lat, data.lon);
@@ -30,6 +48,8 @@ const MapViewer = forwardRef(({
         onMeasureUpdate?.(data);
       } else if (data.type === 'MEASURE_TAP_GEOQUERY') {
         onMeasureTapGeoquery?.(data.lat, data.lon);
+      } else if (data.type === 'FAVORITE_PIN_CLICK') {
+        onFavoritePinClick?.(data.favorite || data.id);
       }
     } catch (err) {
       console.warn('Error parseando mensaje de MapViewer:', err);
@@ -41,7 +61,7 @@ const MapViewer = forwardRef(({
       <WebView
         ref={webViewRef}
         originWhitelist={['*']}
-        source={{ html: getLeafletHtml() }}
+        source={source}
         style={styles.webView}
         onMessage={handleMessage}
         javaScriptEnabled={true}
@@ -59,7 +79,7 @@ const styles = StyleSheet.create({
   webView: {
     flex: 1,
     backgroundColor: '#e5e3df',
-  }
+  },
 });
 
-export default MapViewer;
+export default memo(MapViewer);

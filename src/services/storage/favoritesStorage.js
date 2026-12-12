@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { deletePhotoFileAsync } from './photoStorage';
 
 const FAVORITES_STORAGE_KEY = '@catastro_favorites_v1';
 
 /**
- * Obtiene todas las parcelas favoritas guardadas
+ * Obtiene todas las parcelas favoritas guardadas.
  */
 export const getFavorites = async () => {
   try {
@@ -18,7 +19,7 @@ export const getFavorites = async () => {
 };
 
 /**
- * Guarda directamente una lista completa de favoritos (útil para restaurar backups)
+ * Guarda directamente una lista completa de favoritos (útil para restaurar backups).
  */
 export const saveFavoritesList = async (list) => {
   try {
@@ -31,24 +32,60 @@ export const saveFavoritesList = async (list) => {
 };
 
 /**
- * Guarda o actualiza una parcela en favoritos con fotos opcionales
+ * Busca un favorito por cualquiera de sus identificadores/referencias.
+ */
+export const getFavoriteByRef = async (refCat) => {
+  if (!refCat) return null;
+  try {
+    const current = await getFavorites();
+    const clean = String(refCat).trim();
+    return (
+      current.find(
+        (item) => item.id === clean || item.refCat === clean || item.ref20 === clean
+      ) || null
+    );
+  } catch (e) {
+    return null;
+  }
+};
+
+/**
+ * Guarda o actualiza una parcela en favoritos con fotos opcionales.
  */
 export const saveFavorite = async (parcel, customName = '', notes = '', photos = []) => {
   try {
     const current = await getFavorites();
     const cleanRef = String(parcel.ref20 || parcel.refCat || parcel.id || '').trim();
-    const id = cleanRef || `fav_${Date.now()}`;
+    const id = parcel.id || cleanRef || `fav_${Date.now()}`;
 
-    const existingIndex = current.findIndex(item => item.id === id || item.refCat === parcel.refCat);
+    const existingIndex = current.findIndex(
+      (item) =>
+        item.id === id ||
+        (parcel.refCat && item.refCat === parcel.refCat) ||
+        (cleanRef && item.ref20 === cleanRef)
+    );
+
+    const safePhotos = Array.isArray(photos) ? photos : [];
+
+    // Limpiar fotos antiguas que el usuario haya quitado al editar
+    if (existingIndex >= 0) {
+      const oldPhotos = current[existingIndex].photos || [];
+      const keptUris = new Set(safePhotos.map((p) => p?.uri).filter(Boolean));
+      for (const oldPh of oldPhotos) {
+        if (oldPh?.uri && !keptUris.has(oldPh.uri)) {
+          await deletePhotoFileAsync(oldPh.uri);
+        }
+      }
+    }
 
     const favoriteItem = {
-      id,
+      id: existingIndex >= 0 ? current[existingIndex].id : id,
       refCat: parcel.refCat || cleanRef,
       ref20: parcel.ref20 || cleanRef,
       address: parcel.address || 'Ubicación Catastral',
       customName: (customName || '').trim() || parcel.address || 'Parcela Guardada',
       notes: (notes || '').trim(),
-      photos: Array.isArray(photos) ? photos : [],
+      photos: safePhotos,
       lat: parcel.lat,
       lon: parcel.lon,
       region: parcel.region || 'ES',
@@ -58,7 +95,9 @@ export const saveFavorite = async (parcel, customName = '', notes = '', photos =
       polCode: parcel.polCode || '',
       parCode: parcel.parCode || '',
       subareaCode: parcel.subareaCode || '',
-      savedAt: new Date().toISOString()
+      superficie: parcel.superficie || '',
+      uso: parcel.uso || '',
+      savedAt: new Date().toISOString(),
     };
 
     let updated;
@@ -78,12 +117,23 @@ export const saveFavorite = async (parcel, customName = '', notes = '', photos =
 };
 
 /**
- * Elimina una parcela de favoritos
+ * Elimina una parcela de favoritos y borra sus fotos locales asociadas.
  */
 export const removeFavorite = async (id) => {
   try {
     const current = await getFavorites();
-    const updated = current.filter(item => item.id !== id && item.refCat !== id);
+    const toDelete = current.filter((item) => item.id === id || item.refCat === id);
+    for (const item of toDelete) {
+      if (Array.isArray(item.photos)) {
+        for (const ph of item.photos) {
+          if (ph?.uri) {
+            await deletePhotoFileAsync(ph.uri);
+          }
+        }
+      }
+    }
+
+    const updated = current.filter((item) => item.id !== id && item.refCat !== id);
     await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(updated));
     return updated;
   } catch (e) {
@@ -93,15 +143,9 @@ export const removeFavorite = async (id) => {
 };
 
 /**
- * Comprueba si una referencia está guardada en favoritos
+ * Comprueba si una referencia está guardada en favoritos.
  */
 export const isFavorite = async (refCat) => {
-  if (!refCat) return false;
-  try {
-    const current = await getFavorites();
-    const clean = String(refCat).trim();
-    return current.some(item => item.id === clean || item.refCat === clean || item.ref20 === clean);
-  } catch (e) {
-    return false;
-  }
+  const found = await getFavoriteByRef(refCat);
+  return !!found;
 };

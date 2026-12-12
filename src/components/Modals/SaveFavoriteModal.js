@@ -8,23 +8,22 @@ import {
   TouchableOpacity,
   ScrollView,
   Image,
-  Alert
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
+import { persistPhotoAsync } from '../../services/storage/photoStorage';
+import { useAppTheme } from '../../utils/theme';
 import PhotoViewerModal from './PhotoViewerModal';
 
-const SaveFavoriteModal = ({
-  visible,
-  onClose,
-  parcel,
-  onSave
-}) => {
+const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
+  const { colors } = useAppTheme();
   const [customName, setCustomName] = useState('');
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState([]);
   const [previewPhotoUri, setPreviewPhotoUri] = useState(null);
-  const [showPickerChoice, setShowPickerChoice] = useState(false);
+  const [copyingPhotos, setCopyingPhotos] = useState(false);
 
   useEffect(() => {
     if (visible && parcel) {
@@ -34,22 +33,40 @@ const SaveFavoriteModal = ({
     }
   }, [visible, parcel]);
 
+  const appendPersistedPhotos = async (rawList) => {
+    setCopyingPhotos(true);
+    try {
+      const persisted = [];
+      for (const item of rawList) {
+        const persistentUri = await persistPhotoAsync(item.uri, item.name);
+        persisted.push({
+          ...item,
+          uri: persistentUri,
+        });
+      }
+      setPhotos((prev) => [...prev, ...persisted]);
+    } finally {
+      setCopyingPhotos(false);
+    }
+  };
+
   const handlePickFromDocumentPicker = async () => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['image/jpeg', 'image/png', 'image/webp', 'image/*'],
-        copyToCacheDirectory: true
+        copyToCacheDirectory: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const file = result.assets[0];
-        const newPhoto = {
-          uri: file.uri,
-          name: file.name || 'foto.jpg',
-          size: file.size,
-          timestamp: Date.now()
-        };
-        setPhotos(prev => [...prev, newPhoto]);
+        await appendPersistedPhotos([
+          {
+            uri: file.uri,
+            name: file.name || 'foto.jpg',
+            size: file.size,
+            timestamp: Date.now(),
+          },
+        ]);
       }
     } catch (err) {
       Alert.alert('Error', 'No se pudo seleccionar la imagen.');
@@ -57,38 +74,39 @@ const SaveFavoriteModal = ({
   };
 
   const handleTakePhoto = async () => {
-    setShowPickerChoice(false);
     try {
       const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
       if (!permissionResult.granted) {
-        Alert.alert('Permiso de Cámara', 'Se necesita permiso de cámara para tomar fotos directamente.');
+        Alert.alert(
+          'Permiso de Cámara',
+          'Se necesita permiso de cámara para tomar fotos directamente.'
+        );
         return;
       }
 
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
         allowsEditing: false,
-        quality: 0.8
+        quality: 0.8,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const asset = result.assets[0];
-        const newPhoto = {
-          uri: asset.uri,
-          name: asset.fileName || 'foto_camara.jpg',
-          size: asset.fileSize,
-          timestamp: Date.now()
-        };
-        setPhotos(prev => [...prev, newPhoto]);
+        await appendPersistedPhotos([
+          {
+            uri: asset.uri,
+            name: asset.fileName || 'foto_camara.jpg',
+            size: asset.fileSize,
+            timestamp: Date.now(),
+          },
+        ]);
       }
     } catch (e) {
-      // Fallback a DocumentPicker si ImagePicker falla en entorno no soportado
       handlePickFromDocumentPicker();
     }
   };
 
   const handlePickFromGallery = async () => {
-    setShowPickerChoice(false);
     try {
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permissionResult.granted) {
@@ -99,17 +117,17 @@ const SaveFavoriteModal = ({
         mediaTypes: ['images'],
         allowsEditing: false,
         quality: 0.8,
-        allowsMultipleSelection: true
+        allowsMultipleSelection: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const newItems = result.assets.map(asset => ({
+        const newItems = result.assets.map((asset) => ({
           uri: asset.uri,
           name: asset.fileName || 'foto.jpg',
           size: asset.fileSize,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         }));
-        setPhotos(prev => [...prev, ...newItems]);
+        await appendPersistedPhotos(newItems);
       }
     } catch (e) {
       handlePickFromDocumentPicker();
@@ -117,37 +135,24 @@ const SaveFavoriteModal = ({
   };
 
   const handleOpenPhotoOptions = () => {
-    Alert.alert(
-      '📸 Añadir Foto a la Finca',
-      'Elige el origen de la fotografía:',
-      [
-        {
-          text: '📷 Tomar Foto con Cámara',
-          onPress: handleTakePhoto
-        },
-        {
-          text: '🖼️ Elegir de la Galería',
-          onPress: handlePickFromGallery
-        },
-        {
-          text: '📂 Explorador de Archivos',
-          onPress: handlePickFromDocumentPicker
-        },
-        {
-          text: 'Cancelar',
-          style: 'cancel'
-        }
-      ]
-    );
+    Alert.alert('📸 Añadir Foto a la Finca', 'Elige el origen de la fotografía:', [
+      { text: '📷 Tomar Foto con Cámara', onPress: handleTakePhoto },
+      { text: '🖼️ Elegir de la Galería', onPress: handlePickFromGallery },
+      { text: '📂 Explorador de Archivos', onPress: handlePickFromDocumentPicker },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
   };
 
   const handleRemovePhoto = (indexToRemove) => {
-    setPhotos(prev => prev.filter((_, idx) => idx !== indexToRemove));
+    setPhotos((prev) => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
   const handleSave = () => {
     if (!customName.trim()) {
-      Alert.alert('Nombre requerido', 'Por favor asigna un nombre para identificar este favorito.');
+      Alert.alert(
+        'Nombre requerido',
+        'Por favor asigna un nombre para identificar este favorito.'
+      );
       return;
     }
     onSave(parcel, customName.trim(), notes.trim(), photos);
@@ -156,57 +161,96 @@ const SaveFavoriteModal = ({
 
   return (
     <>
-      <Modal
-        visible={visible}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={onClose}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+      <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
+        <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
             <View style={styles.header}>
-              <Text style={styles.title}>⭐ Guardar en Favoritos</Text>
+              <Text style={[styles.title, { color: colors.warning }]}>⭐ Guardar en Favoritos</Text>
               <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                <Text style={styles.closeBtnText}>✕</Text>
+                <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>✕</Text>
               </TouchableOpacity>
             </View>
 
             <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
-              <View style={styles.parcelInfoBox}>
-                <Text style={styles.infoAddress} numberOfLines={2}>{parcel?.address || 'Ubicación'}</Text>
-                <Text style={styles.infoRef}>Ref: {parcel?.ref20 || parcel?.refCat || '-'}</Text>
+              <View
+                style={[
+                  styles.parcelInfoBox,
+                  { backgroundColor: colors.warningBg, borderColor: colors.warningBorder },
+                ]}
+              >
+                <Text style={[styles.infoAddress, { color: colors.text }]} numberOfLines={2}>
+                  {parcel?.address || 'Ubicación'}
+                </Text>
+                <Text style={[styles.infoRef, { color: colors.warning }]}>
+                  Ref: {parcel?.ref20 || parcel?.refCat || '-'}
+                </Text>
               </View>
 
-              <Text style={styles.fieldLabel}>Nombre Personalizado</Text>
+              <Text style={[styles.fieldLabel, { color: colors.text }]}>Nombre Personalizado</Text>
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  {
+                    borderColor: colors.borderStrong,
+                    backgroundColor: colors.inputBg,
+                    color: colors.text,
+                  },
+                ]}
                 placeholder="Ej: Casa del pueblo, Parcela olivar..."
-                placeholderTextColor="#999"
+                placeholderTextColor={colors.textMuted}
                 value={customName}
                 onChangeText={setCustomName}
               />
 
-              <Text style={styles.fieldLabel}>Notas Privadas (Opcional)</Text>
+              <Text style={[styles.fieldLabel, { color: colors.text }]}>
+                Notas Privadas (Opcional)
+              </Text>
               <TextInput
-                style={[styles.input, styles.textArea]}
+                style={[
+                  styles.input,
+                  styles.textArea,
+                  {
+                    borderColor: colors.borderStrong,
+                    backgroundColor: colors.inputBg,
+                    color: colors.text,
+                  },
+                ]}
                 placeholder="Añade observaciones, contacto del dueño, mojones, tasación..."
-                placeholderTextColor="#999"
+                placeholderTextColor={colors.textMuted}
                 value={notes}
                 onChangeText={setNotes}
                 multiline={true}
                 numberOfLines={3}
               />
 
-              {/* Sección de Fotos Adjuntas */}
               <View style={styles.photosHeaderRow}>
-                <Text style={styles.fieldLabel}>📸 Fotos de la Finca ({photos.length})</Text>
-                <TouchableOpacity style={styles.btnAddPhoto} onPress={handleOpenPhotoOptions}>
-                  <Text style={styles.btnAddPhotoText}>➕ Añadir Foto</Text>
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>
+                  📸 Fotos de la Finca ({photos.length})
+                </Text>
+                <TouchableOpacity
+                  style={[
+                    styles.btnAddPhoto,
+                    { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
+                  ]}
+                  onPress={handleOpenPhotoOptions}
+                  disabled={copyingPhotos}
+                >
+                  {copyingPhotos ? (
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <Text style={[styles.btnAddPhotoText, { color: colors.primary }]}>
+                      ➕ Añadir Foto
+                    </Text>
+                  )}
                 </TouchableOpacity>
               </View>
 
               {photos.length > 0 ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photosScroll}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.photosScroll}
+                >
                   {photos.map((item, idx) => (
                     <View key={idx} style={styles.photoThumbContainer}>
                       <TouchableOpacity onPress={() => setPreviewPhotoUri(item.uri)}>
@@ -222,16 +266,27 @@ const SaveFavoriteModal = ({
                   ))}
                 </ScrollView>
               ) : (
-                <Text style={styles.noPhotosText}>No hay fotos adjuntas a esta finca todavía.</Text>
+                <Text style={[styles.noPhotosText, { color: colors.textMuted }]}>
+                  No hay fotos adjuntas a esta finca todavía.
+                </Text>
               )}
             </ScrollView>
 
             <View style={styles.actionsRow}>
-              <TouchableOpacity style={styles.btnCancel} onPress={onClose}>
-                <Text style={styles.btnCancelText}>Cancelar</Text>
+              <TouchableOpacity
+                style={[styles.btnCancel, { backgroundColor: colors.surfaceAlt }]}
+                onPress={onClose}
+              >
+                <Text style={[styles.btnCancelText, { color: colors.textSecondary }]}>
+                  Cancelar
+                </Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.btnSave} onPress={handleSave}>
+              <TouchableOpacity
+                style={[styles.btnSave, { backgroundColor: colors.warning }]}
+                onPress={handleSave}
+                disabled={copyingPhotos}
+              >
                 <Text style={styles.btnSaveText}>Guardar</Text>
               </TouchableOpacity>
             </View>
@@ -252,13 +307,11 @@ const SaveFavoriteModal = ({
 const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalCard: {
-    backgroundColor: 'white',
     borderRadius: 16,
     width: '100%',
     maxWidth: 420,
@@ -274,20 +327,16 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#d48806',
   },
   closeBtn: {
     padding: 4,
   },
   closeBtnText: {
     fontSize: 16,
-    color: '#888',
     fontWeight: 'bold',
   },
   parcelInfoBox: {
-    backgroundColor: '#fffbe6',
     borderWidth: 1,
-    borderColor: '#ffe58f',
     borderRadius: 8,
     padding: 10,
     marginBottom: 12,
@@ -295,30 +344,24 @@ const styles = StyleSheet.create({
   infoAddress: {
     fontSize: 13,
     fontWeight: 'bold',
-    color: '#874d00',
   },
   infoRef: {
     fontSize: 12,
-    color: '#ad6800',
     marginTop: 3,
     fontFamily: 'monospace',
   },
   fieldLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#333',
     marginBottom: 4,
     marginTop: 8,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 9,
     fontSize: 13,
-    backgroundColor: '#fafafa',
-    color: '#111',
   },
   textArea: {
     height: 60,
@@ -332,16 +375,13 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   btnAddPhoto: {
-    backgroundColor: '#e6f7ff',
     borderWidth: 1,
-    borderColor: '#91d5ff',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
   },
   btnAddPhotoText: {
     fontSize: 11,
-    color: '#0050b3',
     fontWeight: 'bold',
   },
   photosScroll: {
@@ -377,7 +417,6 @@ const styles = StyleSheet.create({
   },
   noPhotosText: {
     fontSize: 11,
-    color: '#999',
     fontStyle: 'italic',
     marginBottom: 8,
   },
@@ -389,19 +428,16 @@ const styles = StyleSheet.create({
   btnCancel: {
     flex: 1,
     paddingVertical: 12,
-    backgroundColor: '#eee',
     borderRadius: 8,
     alignItems: 'center',
   },
   btnCancelText: {
-    color: '#666',
     fontWeight: 'bold',
     fontSize: 13,
   },
   btnSave: {
     flex: 2,
     paddingVertical: 12,
-    backgroundColor: '#faad14',
     borderRadius: 8,
     alignItems: 'center',
   },

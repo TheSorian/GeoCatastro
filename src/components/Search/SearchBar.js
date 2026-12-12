@@ -7,8 +7,10 @@ import {
   TouchableOpacity,
   ScrollView,
   FlatList,
-  ActivityIndicator
+  ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppTheme } from '../../utils/theme';
 
 const SearchBar = ({
   query,
@@ -27,33 +29,77 @@ const SearchBar = ({
   selectedRegion,
   onChangeRegion,
   onOpenRusticModal,
-  onOpenFavoritesModal
+  onOpenFavoritesModal,
+  onOpenSettingsModal,
 }) => {
+  const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
+
   const cleanQuery = (query || '').trim().toUpperCase();
-  const isRCInput = cleanQuery.length >= 13 && !cleanQuery.includes(' ') && /^[A-Z0-9]+$/.test(cleanQuery);
+  const isRCInput =
+    cleanQuery.length >= 13 && !cleanQuery.includes(' ') && /^[A-Z0-9]+$/.test(cleanQuery);
 
   return (
-    <View style={styles.searchContainer}>
+    <View
+      style={[
+        styles.searchContainer,
+        {
+          top: Math.max(insets.top + 8, 12),
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderWidth: colors.mode === 'contrast' ? 1.5 : 0,
+        },
+      ]}
+    >
       <View style={styles.headerRow}>
-        <Text style={styles.appTitle}>🏛️ GeoCatastro</Text>
-        
+        <Text style={[styles.appTitle, { color: colors.text }]}>🏛️ GeoCatastro</Text>
+
         <View style={styles.headerButtonsRow}>
-          <TouchableOpacity style={styles.headerSmallBtn} onPress={onOpenRusticModal}>
-            <Text style={styles.headerSmallBtnText}>🌾 Rústica</Text>
+          <TouchableOpacity
+            style={[
+              styles.headerSmallBtn,
+              { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
+            ]}
+            onPress={onOpenRusticModal}
+          >
+            <Text style={[styles.headerSmallBtnText, { color: colors.primary }]}>🌾 Rústica</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={[styles.headerSmallBtn, styles.headerFavBtn]} onPress={onOpenFavoritesModal}>
-            <Text style={[styles.headerSmallBtnText, styles.headerFavBtnText]}>⭐ Favoritos</Text>
+          <TouchableOpacity
+            style={[
+              styles.headerSmallBtn,
+              { backgroundColor: colors.warningBg, borderColor: colors.warningBorder },
+            ]}
+            onPress={onOpenFavoritesModal}
+          >
+            <Text style={[styles.headerSmallBtnText, { color: colors.warning }]}>⭐ Favoritos</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.headerIconBtn,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            ]}
+            onPress={onOpenSettingsModal}
+          >
+            <Text style={styles.headerSmallBtnText}>⚙️</Text>
           </TouchableOpacity>
         </View>
       </View>
-      
+
       <View style={styles.inputRow}>
         <View style={styles.inputBoxContainer}>
           <TextInput
-            style={styles.searchInput}
+            style={[
+              styles.searchInput,
+              {
+                borderColor: colors.borderStrong,
+                backgroundColor: colors.inputBg,
+                color: colors.text,
+              },
+            ]}
             placeholder="Dirección, Calle y Nº, Ref. Catastral..."
-            placeholderTextColor="#888"
+            placeholderTextColor={colors.textMuted}
             value={query}
             onChangeText={onSearchTextChange}
             onFocus={() => {
@@ -66,70 +112,85 @@ const SearchBar = ({
           />
           {query.length > 0 && (
             <TouchableOpacity style={styles.clearIconBtn} onPress={onClearInput}>
-              <Text style={styles.clearIconText}>✕</Text>
+              <Text style={[styles.clearIconText, { color: colors.textMuted }]}>✕</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        <TouchableOpacity style={styles.searchButton} onPress={onExecuteSearch}>
-          <Text style={styles.searchButtonText}>Buscar</Text>
+        <TouchableOpacity
+          style={[styles.searchButton, { backgroundColor: colors.primary }]}
+          onPress={onExecuteSearch}
+        >
+          <Text style={[styles.searchButtonText, { color: colors.primaryText }]}>Buscar</Text>
         </TouchableOpacity>
       </View>
 
       {isRCInput && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.regionSelectorRow}>
-          <TouchableOpacity 
-            style={[styles.regionBtn, selectedRegion === 'ES' && styles.regionBtnActive]}
-            onPress={() => onChangeRegion('ES')}
-          >
-            <Text style={[styles.regionBtnText, selectedRegion === 'ES' && styles.regionBtnTextActive]}>🇪🇸 Estado</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.regionBtn, selectedRegion === 'NA' && styles.regionBtnActive]}
-            onPress={() => onChangeRegion('NA')}
-          >
-            <Text style={[styles.regionBtnText, selectedRegion === 'NA' && styles.regionBtnTextActive]}>🔴 Navarra</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.regionBtn, selectedRegion === 'VI' && styles.regionBtnActive]}
-            onPress={() => onChangeRegion('VI')}
-          >
-            <Text style={[styles.regionBtnText, selectedRegion === 'VI' && styles.regionBtnTextActive]}>🟣 Álava</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.regionBtn, selectedRegion === 'BI' && styles.regionBtnActive]}
-            onPress={() => onChangeRegion('BI')}
-          >
-            <Text style={[styles.regionBtnText, selectedRegion === 'BI' && styles.regionBtnTextActive]}>🔴 Bizkaia</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.regionBtn, selectedRegion === 'SS' && styles.regionBtnActive]}
-            onPress={() => onChangeRegion('SS')}
-          >
-            <Text style={[styles.regionBtnText, selectedRegion === 'SS' && styles.regionBtnTextActive]}>🔵 Gipuzkoa</Text>
-          </TouchableOpacity>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={[styles.regionSelectorRow, { backgroundColor: colors.surfaceAlt }]}
+        >
+          {[
+            { key: 'ES', label: '🇪🇸 Estado' },
+            { key: 'NA', label: '🔴 Navarra' },
+            { key: 'VI', label: '🟣 Álava' },
+            { key: 'BI', label: '🔴 Bizkaia' },
+            { key: 'SS', label: '🔵 Gipuzkoa' },
+          ].map((reg) => {
+            const active = selectedRegion === reg.key;
+            return (
+              <TouchableOpacity
+                key={reg.key}
+                style={[
+                  styles.regionBtn,
+                  active && [styles.regionBtnActive, { backgroundColor: colors.surface }],
+                ]}
+                onPress={() => onChangeRegion(reg.key)}
+              >
+                <Text
+                  style={[
+                    styles.regionBtnText,
+                    { color: colors.textSecondary },
+                    active && { color: colors.primary, fontWeight: 'bold' },
+                  ]}
+                >
+                  {reg.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       )}
 
       {loading && (
         <View style={styles.loadingBox}>
-          <ActivityIndicator size="small" color="#0066cc" />
-          <Text style={styles.loadingText}> Consultando Sede del Catastro...</Text>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={[styles.loadingText, { color: colors.primary }]}>
+            {' '}
+            Consultando Sede del Catastro...
+          </Text>
         </View>
       )}
 
-      {/* Lista de Búsquedas Recientes */}
       {showRecent && recentSearches.length > 0 && (
-        <View style={styles.recentContainer}>
+        <View style={[styles.recentContainer, { borderTopColor: colors.border }]}>
           <View style={styles.recentHeaderRow}>
-            <Text style={styles.recentHeaderText}>🕒 Búsquedas Recientes</Text>
+            <Text style={[styles.recentHeaderText, { color: colors.textMuted }]}>
+              🕒 Búsquedas Recientes
+            </Text>
             <TouchableOpacity onPress={onClearAllRecent}>
-              <Text style={styles.recentClearAllText}>Borrar historial</Text>
+              <Text style={[styles.recentClearAllText, { color: colors.danger }]}>
+                Borrar historial
+              </Text>
             </TouchableOpacity>
           </View>
           <ScrollView style={styles.recentScroll} keyboardShouldPersistTaps="handled">
             {recentSearches.map((item, idx) => (
-              <View key={idx} style={styles.recentRowItem}>
+              <View
+                key={idx}
+                style={[styles.recentRowItem, { borderBottomColor: colors.border }]}
+              >
                 <TouchableOpacity
                   style={{ flex: 1 }}
                   onPress={() => {
@@ -138,13 +199,15 @@ const SearchBar = ({
                     onSearchTextChange(item);
                   }}
                 >
-                  <Text style={styles.recentItemText} numberOfLines={1}>🕒 {item}</Text>
+                  <Text style={[styles.recentItemText, { color: colors.text }]} numberOfLines={1}>
+                    🕒 {item}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={{ paddingLeft: 8 }}
                   onPress={() => onRemoveRecentSearch(item)}
                 >
-                  <Text style={styles.recentDeleteBtn}>✕</Text>
+                  <Text style={[styles.recentDeleteBtn, { color: colors.textMuted }]}>✕</Text>
                 </TouchableOpacity>
               </View>
             ))}
@@ -152,16 +215,25 @@ const SearchBar = ({
         </View>
       )}
 
-      {/* Lista de Sugerencias de Autocompletado */}
       {suggestions.length > 0 && (
         <FlatList
           data={suggestions}
-          keyExtractor={(item, idx) => item.place_id ? item.place_id.toString() : idx.toString()}
-          style={styles.suggestionsList}
+          keyExtractor={(item, idx) => (item.place_id ? item.place_id.toString() : idx.toString())}
+          style={[styles.suggestionsList, { borderTopColor: colors.border }]}
           keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => (
-            <TouchableOpacity style={styles.suggestionItem} onPress={() => onSelectSuggestion(item)}>
-              <Text numberOfLines={2} style={item.isRC ? styles.rcSuggestionText : styles.suggestionText}>
+            <TouchableOpacity
+              style={[styles.suggestionItem, { borderBottomColor: colors.border }]}
+              onPress={() => onSelectSuggestion(item)}
+            >
+              <Text
+                numberOfLines={2}
+                style={
+                  item.isRC
+                    ? [styles.rcSuggestionText, { color: colors.primary }]
+                    : [styles.suggestionText, { color: colors.text }]
+                }
+              >
                 {item.display_name}
               </Text>
             </TouchableOpacity>
@@ -175,10 +247,8 @@ const SearchBar = ({
 const styles = StyleSheet.create({
   searchContainer: {
     position: 'absolute',
-    top: 45,
     left: 14,
     right: 14,
-    backgroundColor: 'white',
     padding: 12,
     borderRadius: 14,
     zIndex: 100,
@@ -197,7 +267,6 @@ const styles = StyleSheet.create({
   appTitle: {
     fontWeight: 'bold',
     fontSize: 16,
-    color: '#111',
   },
   headerButtonsRow: {
     flexDirection: 'row',
@@ -207,22 +276,18 @@ const styles = StyleSheet.create({
   headerSmallBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    backgroundColor: '#eef4fb',
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#cce0ff',
+  },
+  headerIconBtn: {
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
   },
   headerSmallBtnText: {
     fontSize: 11,
     fontWeight: 'bold',
-    color: '#0055b3',
-  },
-  headerFavBtn: {
-    backgroundColor: '#fff8e6',
-    borderColor: '#ffd666',
-  },
-  headerFavBtnText: {
-    color: '#d48806',
   },
   inputRow: {
     flexDirection: 'row',
@@ -237,14 +302,11 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     height: 42,
-    borderColor: '#ccc',
     borderWidth: 1,
     paddingLeft: 12,
     paddingRight: 34,
     borderRadius: 8,
-    backgroundColor: '#fafafa',
     fontSize: 13,
-    color: '#000',
   },
   clearIconBtn: {
     position: 'absolute',
@@ -253,11 +315,9 @@ const styles = StyleSheet.create({
   },
   clearIconText: {
     fontSize: 14,
-    color: '#888',
     fontWeight: 'bold',
   },
   searchButton: {
-    backgroundColor: '#0066cc',
     paddingHorizontal: 14,
     height: 42,
     justifyContent: 'center',
@@ -266,7 +326,6 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   searchButtonText: {
-    color: 'white',
     fontWeight: 'bold',
     fontSize: 13,
   },
@@ -276,14 +335,12 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   loadingText: {
-    color: '#0066cc',
     fontSize: 12,
     fontWeight: '500',
   },
   regionSelectorRow: {
     flexDirection: 'row',
     marginTop: 10,
-    backgroundColor: '#f0f0f0',
     borderRadius: 8,
     padding: 2,
   },
@@ -295,7 +352,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   regionBtnActive: {
-    backgroundColor: 'white',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
@@ -304,17 +360,11 @@ const styles = StyleSheet.create({
   },
   regionBtnText: {
     fontSize: 12,
-    color: '#666',
     fontWeight: '600',
-  },
-  regionBtnTextActive: {
-    color: '#0066cc',
-    fontWeight: 'bold',
   },
   recentContainer: {
     marginTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#eee',
     paddingTop: 8,
   },
   recentHeaderRow: {
@@ -326,11 +376,9 @@ const styles = StyleSheet.create({
   recentHeaderText: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: '#666',
   },
   recentClearAllText: {
     fontSize: 11,
-    color: '#cc0000',
     fontWeight: '600',
   },
   recentScroll: {
@@ -342,14 +390,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#f5f5f5',
   },
   recentItemText: {
     fontSize: 13,
-    color: '#333',
   },
   recentDeleteBtn: {
-    color: '#999',
     fontSize: 14,
     padding: 4,
   },
@@ -357,20 +402,16 @@ const styles = StyleSheet.create({
     maxHeight: 220,
     marginTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#eee',
   },
   suggestionItem: {
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
   },
   suggestionText: {
     fontSize: 13,
-    color: '#333',
   },
   rcSuggestionText: {
     fontSize: 13,
-    color: '#0066cc',
     fontWeight: 'bold',
   },
 });

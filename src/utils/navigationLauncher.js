@@ -12,9 +12,7 @@ export const openGpsNavigation = async (lat, lon, label = 'Finca') => {
 
   const cleanLabel = encodeURIComponent(label || 'Finca');
   const destination = `${lat},${lon}`;
-
-  // URL universal de Google Maps
-  const googleMapsWebUrl = `https://www.google.com/maps/dir/?api=1&destination=${destination}&destination_place_id=${cleanLabel}`;
+  const googleMapsWebUrl = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
 
   try {
     if (Platform.OS === 'ios') {
@@ -25,7 +23,6 @@ export const openGpsNavigation = async (lat, lon, label = 'Finca') => {
         return;
       }
     } else {
-      // Android Intent estándar para aplicaciones de navegación GPS
       const geoUrl = `geo:${destination}?q=${destination}(${cleanLabel})`;
       const canOpenGeo = await Linking.canOpenURL(geoUrl);
       if (canOpenGeo) {
@@ -34,7 +31,6 @@ export const openGpsNavigation = async (lat, lon, label = 'Finca') => {
       }
     }
 
-    // Fallback universal a Google Maps
     await Linking.openURL(googleMapsWebUrl);
   } catch (err) {
     try {

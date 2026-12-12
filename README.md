@@ -4,39 +4,37 @@
 [![React Native](https://img.shields.io/badge/React%20Native-Expo-000000?logo=react&logoColor=61DAFB)](https://expo.dev/)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-green.svg)](LICENSE)
 
-**GeoCatastro** es una aplicación móvil nativa para Android diseñada para consultar, localizar e inspeccionar parcelas, fincas e inmuebles de los **Catastros de España** directamente sobre un mapa interactivo.
+**GeoCatastro** es una aplicación móvil nativa para Android e iOS diseñada para consultar, localizar e inspeccionar parcelas, fincas e inmuebles de los **Catastros de España** directamente sobre un mapa interactivo.
 
 ---
 
 ## 🌟 Características Principales
 
-* 🗺️ **Visor de Mapas y Catastro:**
-  - Mapas base: Satélite (IGN PNOA, Esri), Topográfico y Callejero.
-  - Capa catastral interactiva (Estatal, Navarra, Bizkaia, Álava y Gipuzkoa).
-  - Zoom ultra-detallado sin cortes.
-  - **🧭 Orientación con Brújula y Punto Azul:** Seguimiento GPS en tiempo real con halo pulsante y cono direccional estilo Google Maps.
-* 📏 **Herramientas de Medición, KML y GPS:**
-  - Cálculo en tiempo real de distancias, áreas y perímetros.
+* 🗺️ **Visor de Mapas Offline-Ready y Capas Oficiales:**
+  - Mapas base: Callejero (OSM), Topográfico (IGN), Ortofoto PNOA (IGN), Satélite (Esri) y **PNOA Histórico** (2006–2020).
+  - Capa catastral interactiva (Estatal, Navarra, Bizkaia, Álava y Gipuzkoa) con polígono resaltado de la parcela seleccionada.
+  - Capas superpuestas: **SIGPAC (Recintos agrícolas MAPA)**, **Curvas de Nivel (IGN MDT)** y **Rotulación de calles (IGN)**.
+  - **🧭 Orientación con Brújula y Punto Azul:** Seguimiento GPS en tiempo real con halo pulsante, cono direccional y botón rápido de centrado.
+* 📏 **Herramientas de Medición, SIG y GPS:**
+  - Cálculo en tiempo real de distancias, áreas y perímetros con etiquetas por tramo y **vértices arrastrables**.
   - Ajuste magnético inteligente (*Snapping*) a los vértices oficiales de las parcelas.
-  - **🚶‍♂️ Modo Medir Caminando:** Graba el perímetro físico de una finca en tiempo real con filtro antirruido mientras caminas.
-  - **💾 Guardado de Mediciones:** Historial persistente para guardar y recargar trazados sobre el mapa.
-  - **📤 Exportación e 📥 Importación KML:** Compatibilidad total con Google Earth, QGIS y visores GIS.
+  - **🚶‍♂️ Modo Medir Caminando:** Graba el perímetro físico de una finca en tiempo real con precisión GPS en vivo y umbral configurable (`8m / 15m / 25m`).
+  - **📤 Exportación e 📥 Importación Multi-formato:** KML, GeoJSON, GPX y **GML INSPIRE (`cp:CadastralParcel`)**.
 * ⭐ **Gestor de Favoritos y Fincas Guardadas:**
-  - Guarda tus parcelas con nombre personalizado, notas privadas y **📸 fotos adjuntas (cámara o galería)** con visor a pantalla completa.
-  - **🚗 Botón "Cómo llegar":** Abre directamente Google Maps, Waze o Apple Maps con la ruta GPS calculada hasta el centroide.
-  - **📦 Copia de Seguridad Unificada (JSON):** Exporta e importa todas tus fincas y mediciones en un único archivo.
+  - Guarda y edita tus parcelas con nombre personalizado, notas privadas y **📸 fotos adjuntas persistentes** con visor a pantalla completa y pines opcionales sobre el mapa.
+  - **🚗 Botón "Cómo llegar"** (Google Maps, Waze, Apple Maps) y **📤 Compartir Ficha** (coordenadas WGS84 + ETRS89 UTM).
+  - **📦 Copia de Seguridad Unificada (JSON v2.0):** Exporta e importa fincas, fotos embebidas y mediciones en un único archivo.
 * 🔎 **Buscador Multi-Criterio y Rústico:**
-  - **🌾 Búsqueda Rústica Directa:** Localización por Provincia, Municipio (con autocompletado), Polígono y Parcela.
-  - Búsqueda por dirección, calle, número, o nombre de pueblo/pedanía.
-  - Búsqueda directa por Referencia Catastral (14 y 20 caracteres).
-  - Búsqueda por coordenadas GPS.
-* 📄 **Fichas e Inmuebles:**
-  - Listado de subparcelas y división horizontal (pisos, locales, trasteros).
-  - Apertura directa de la **Ficha Informativa Oficial** del inmueble.
-  - **Generación y descarga de la Ficha en PDF nativo** para compartir (incluye soporte para las Haciendas Forales Vascas).
-* ⚙️ **Otras Utilidades:**
-  - Historial persistente de búsquedas recientes.
-  - Guardado de DNI/NIF para autocompletar rápidamente el acceso a consultas protegidas.
+  - **🌾 Búsqueda Rústica Directa:** Localización por Provincia, Municipio (con caché y autocompletado), Polígono y Parcela.
+  - Búsqueda por dirección, Referencia Catastral (14, 16 o 20 caracteres) o coordenadas GPS.
+* 📄 **Acceso Directo a Fichas e Inmuebles:**
+  - Listado filtrable de subparcelas y división horizontal.
+  - **Álava y Navarra:** Generación y visualización directa de la **Cédula Parcelaria Oficial en PDF** del inmueble seleccionado, con acceso opcional al portal web con la fila resaltada.
+  - **Bizkaia:** Autorrelleno inteligente directo por **Número Fijo (`NF`)** o **Bien Inmueble (`BI` 16 dígitos)** con resaltado persistente y descarga de PDF nativo.
+  - **Gipuzkoa y Estatal:** Apertura directa de fincas/inmuebles con detección automática urbana/rústica.
+* ⚙️ **Ajustes y Privacidad:**
+  - Tema adaptable (**Sistema, Claro, Oscuro y Alto Contraste exterior**) y soporte de orientación vertical/horizontal.
+  - Guardado cifrado del DNI/NIF mediante **Expo SecureStore**.
   - Actualizaciones automáticas (In-App) desde GitHub Releases y Expo Updates.
 
 ---
@@ -55,29 +53,28 @@ Puedes descargar la última versión compilada y firmada para Android directamen
 
 ## 🛠️ Tecnologías Utilizadas
 
-* **Framework:** React Native / Expo
-* **Mapas:** Leaflet.js + WMS Sede Electrónica del Catastro España
-* **APIs Catastrales:** OVCCallejero, OVCCoordenadas (`Consulta_DNPRC`, `Consulta_CPMRC`, `Consulta_RCCOOR`)
-* **Geocodificación:** ArcGIS World Geocoding + Nominatim OpenStreetMap
-* **Parseador XML:** `fast-xml-parser` (configurado en modo estricto de preservación de ceros iniciales)
-* **Persistencia:** `@react-native-async-storage/async-storage`
+* **Framework:** React Native / Expo SDK 57
+* **Mapas:** Leaflet.js (empaquetado localmente) + WMS/WMTS Catastro España, IGN, IDENA, GeoAraba, GeoBizkaia, b5m Gipuzkoa y SIGPAC
+* **Parseador XML:** `fast-xml-parser` (modo estricto de preservación de ceros iniciales)
+* **Persistencia y Seguridad:** `@react-native-async-storage/async-storage`, `expo-file-system`, `expo-secure-store`
 * **CI/CD:** GitHub Actions + Gradle Android Release Signing
 
 ---
 
 ## 💻 Desarrollo Local
 
-Si deseas clonar el proyecto y ejecutarlo localmente con Expo:
-
 ```bash
 # Clonar el repositorio
 git clone https://github.com/TheSorian/GeoCatastro.git
 
 # Entrar en la carpeta
-cd CatastroGSM
+cd GeoCatastro
 
 # Instalar dependencias
 npm install
+
+# Ejecutar tests unitarios
+npm test
 
 # Iniciar el servidor de desarrollo
 npm start

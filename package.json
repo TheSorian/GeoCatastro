@@ -1,15 +1,17 @@
 {
   "name": "geocatastro",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "main": "index.js",
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.1.1",
     "expo": "~57.0.9",
+    "expo-clipboard": "~57.0.2",
     "expo-constants": "~57.0.1",
     "expo-document-picker": "~57.0.1",
-    "expo-file-system": "~57.0.5",
+    "expo-file-system": "~57.0.7",
     "expo-image-picker": "~57.0.13",
     "expo-location": "~57.0.11",
+    "expo-secure-store": "~57.0.4",
     "expo-sharing": "~57.0.15",
     "expo-splash-screen": "~57.0.1",
     "expo-status-bar": "~57.0.1",
@@ -18,13 +20,21 @@
     "fast-xml-parser": "^5.10.1",
     "react": "19.2.3",
     "react-native": "0.86.2",
+    "react-native-safe-area-context": "~5.7.0",
     "react-native-webview": "^14.0.1"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "jest"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@babel/core": "^7.29.19",
+    "@babel/preset-env": "^7.29.17",
+    "babel-jest": "^30.5.2",
+    "jest": "^30.5.2"
+  }
 }

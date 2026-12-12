@@ -1,10 +1,11 @@
-import * as FileSystem from 'expo-file-system/legacy';
+import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 import { formatArea, formatDistance } from '../../utils/formatters';
+import { normalizePoint } from '../../utils/coordinates';
 
 /**
- * Genera el contenido XML de un archivo KML 2.2 a partir de una medición o polígono
+ * Genera el contenido XML de un archivo KML 2.2 a partir de una medición o polígono.
  */
 export const generateKmlString = (measurement) => {
   const { name = 'Medición GeoCatastro', mode = 'area', points = [], stats = {}, notes = '' } = measurement;
@@ -20,20 +21,15 @@ export const generateKmlString = (measurement) => {
   };
 
   let coordinatesStr = '';
-  points.forEach((pt) => {
-    const lat = Array.isArray(pt) ? pt[0] : (pt.lat !== undefined ? pt.lat : pt.latitude);
-    const lon = Array.isArray(pt) ? pt[1] : (pt.lng !== undefined ? pt.lng : (pt.lon !== undefined ? pt.lon : pt.longitude));
-    if (lat !== undefined && lon !== undefined && !isNaN(lat) && !isNaN(lon)) {
-      coordinatesStr += `${lon},${lat},0 `;
-    }
+  const normalizedPoints = points.map(normalizePoint).filter(Boolean);
+
+  normalizedPoints.forEach((pt) => {
+    coordinatesStr += `${pt.lng},${pt.lat},0 `;
   });
 
-  // Cerrar el polígono si es área repitiendo el primer vértice
-  if (isPolygon && points.length > 0) {
-    const first = points[0];
-    const fLat = Array.isArray(first) ? first[0] : (first.lat !== undefined ? first.lat : first.latitude);
-    const fLon = Array.isArray(first) ? first[1] : (first.lng !== undefined ? first.lng : (first.lon !== undefined ? first.lon : first.longitude));
-    coordinatesStr += `${fLon},${fLat},0`;
+  if (isPolygon && normalizedPoints.length > 0) {
+    const first = normalizedPoints[0];
+    coordinatesStr += `${first.lng},${first.lat},0`;
   }
 
   const descLines = [];
@@ -44,8 +40,8 @@ export const generateKmlString = (measurement) => {
   } else {
     descLines.push(`Distancia: ${formatDistance(stats.distance || 0)}`);
   }
-  descLines.push(`Vértices: ${points.length}`);
-  descLines.push(`Generado por: GeoCatastro App`);
+  descLines.push(`Vértices: ${normalizedPoints.length}`);
+  descLines.push('Generado por: GeoCatastro App');
 
   const description = descLines.join('<br/>');
 
@@ -96,7 +92,7 @@ export const generateKmlString = (measurement) => {
 };
 
 /**
- * Exporta y comparte una medición como archivo KML
+ * Exporta y comparte una medición como archivo KML usando la API Expo SDK 57.
  */
 export const exportMeasurementToKml = async (measurement) => {
   try {
@@ -110,16 +106,14 @@ export const exportMeasurementToKml = async (measurement) => {
       .replace(/[^a-zA-Z0-9_\-]/g, '_')
       .substring(0, 30);
     const fileName = `${safeTitle}_${Date.now()}.kml`;
-    const fileUri = FileSystem.cacheDirectory + fileName;
-
-    await FileSystem.writeAsStringAsync(fileUri, kmlContent, {
-      encoding: FileSystem.EncodingType.UTF8
-    });
+    const file = new File(Paths.cache, fileName);
+    file.create({ intermediates: true, overwrite: true });
+    file.write(kmlContent);
 
     if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(fileUri, {
+      await Sharing.shareAsync(file.uri, {
         mimeType: 'application/vnd.google-earth.kml+xml',
-        dialogTitle: 'Exportar Medición a KML (Google Earth, QGIS)'
+        dialogTitle: 'Exportar Medición a KML (Google Earth, QGIS)',
       });
       return true;
     } else {

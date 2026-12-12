@@ -7,66 +7,54 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Alert
+  Alert,
 } from 'react-native';
 import { getSavedMeasurements, removeMeasurement } from '../../services/storage/measurementsStorage';
-import { exportMeasurementToKml } from '../../services/export/kmlExporter';
+import { exportMeasurementToFormat } from '../../services/export/geoExporter';
 import { formatArea, formatDistance, formatDate } from '../../utils/formatters';
+import { useAppTheme } from '../../utils/theme';
 
-const SavedMeasurementsModal = ({
-  visible,
-  onClose,
-  onLoadMeasurement
-}) => {
+const SavedMeasurementsModal = ({ visible, onClose, onLoadMeasurement }) => {
+  const { colors } = useAppTheme();
   const [measurements, setMeasurements] = useState([]);
   const [filterText, setFilterText] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [exportOpenId, setExportOpenId] = useState(null);
 
   useEffect(() => {
     if (visible) {
+      setExportOpenId(null);
       loadData();
     }
   }, [visible]);
 
   const loadData = async () => {
-    setLoading(true);
     try {
       const data = await getSavedMeasurements();
       setMeasurements(data);
     } catch (e) {
       console.error('Error cargando mediciones:', e);
-    } finally {
-      setLoading(false);
     }
   };
 
   const handleDelete = (item) => {
-    Alert.alert(
-      'Eliminar Medición',
-      `¿Deseas eliminar la medición "${item.name}"?`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              const updated = await removeMeasurement(item.id);
-              setMeasurements(updated);
-            } catch (e) {
-              Alert.alert('Error', 'No se pudo eliminar la medición.');
-            }
+    Alert.alert('Eliminar Medición', `¿Deseas eliminar la medición "${item.name}"?`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const updated = await removeMeasurement(item.id);
+            setMeasurements(updated);
+          } catch (e) {
+            Alert.alert('Error', 'No se pudo eliminar la medición.');
           }
-        }
-      ]
-    );
+        },
+      },
+    ]);
   };
 
-  const handleExportKml = async (item) => {
-    await exportMeasurementToKml(item);
-  };
-
-  const filtered = measurements.filter(m => {
+  const filtered = measurements.filter((m) => {
     if (!filterText.trim()) return true;
     const term = filterText.toLowerCase();
     const nameMatch = (m.name || '').toLowerCase().includes(term);
@@ -75,25 +63,29 @@ const SavedMeasurementsModal = ({
   });
 
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <View style={styles.modalBackdrop}>
-        <View style={styles.modalCard}>
+    <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
+      <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
+        <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
           <View style={styles.header}>
-            <Text style={styles.title}>📂 Mis Mediciones Guardadas</Text>
+            <Text style={[styles.title, { color: colors.primary }]}>
+              📂 Mis Mediciones Guardadas
+            </Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={styles.closeBtnText}>✕</Text>
+              <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>✕</Text>
             </TouchableOpacity>
           </View>
 
           <TextInput
-            style={styles.searchInput}
+            style={[
+              styles.searchInput,
+              {
+                borderColor: colors.borderStrong,
+                backgroundColor: colors.inputBg,
+                color: colors.text,
+              },
+            ]}
             placeholder="Filtrar por nombre o notas..."
-            placeholderTextColor="#888"
+            placeholderTextColor={colors.textMuted}
             value={filterText}
             onChangeText={setFilterText}
           />
@@ -102,8 +94,10 @@ const SavedMeasurementsModal = ({
             {filtered.length === 0 ? (
               <View style={styles.emptyContainer}>
                 <Text style={styles.emptyIcon}>📐</Text>
-                <Text style={styles.emptyText}>No tienes mediciones guardadas aún.</Text>
-                <Text style={styles.emptySubText}>
+                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                  No tienes mediciones guardadas aún.
+                </Text>
+                <Text style={[styles.emptySubText, { color: colors.textMuted }]}>
                   Usa la herramienta de medir en el mapa y pulsa "Guardar" para conservarlas aquí.
                 </Text>
               </View>
@@ -111,15 +105,35 @@ const SavedMeasurementsModal = ({
               filtered.map((item) => {
                 const isArea = item.mode === 'area';
                 const stats = item.stats || {};
+                const showFormats = exportOpenId === item.id;
+
                 return (
-                  <View key={item.id} style={styles.itemCard}>
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.itemCard,
+                      { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                    ]}
+                  >
                     <View style={styles.itemHeader}>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.itemTitle}>{item.name}</Text>
-                        <Text style={styles.itemDate}>🕒 {formatDate(item.createdAt)}</Text>
+                        <Text style={[styles.itemTitle, { color: colors.text }]}>{item.name}</Text>
+                        <Text style={[styles.itemDate, { color: colors.textMuted }]}>
+                          🕒 {formatDate(item.createdAt)}
+                        </Text>
                       </View>
-                      <View style={[styles.typeBadge, isArea ? styles.typeBadgeArea : styles.typeBadgeDistance]}>
-                        <Text style={[styles.typeBadgeText, isArea ? styles.typeBadgeTextArea : styles.typeBadgeTextDistance]}>
+                      <View
+                        style={[
+                          styles.typeBadge,
+                          { backgroundColor: isArea ? colors.primaryBg : colors.dangerBg },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.typeBadgeText,
+                            { color: isArea ? colors.primary : colors.danger },
+                          ]}
+                        >
                           {isArea ? '📐 Área' : '📏 Distancia'}
                         </Text>
                       </View>
@@ -128,54 +142,142 @@ const SavedMeasurementsModal = ({
                     <View style={styles.statsRow}>
                       {isArea ? (
                         <>
-                          <Text style={styles.statChip}>Área: <Text style={styles.bold}>{formatArea(stats.area)}</Text></Text>
-                          <Text style={styles.statChip}>Perím.: <Text style={styles.bold}>{formatDistance(stats.perimeter)}</Text></Text>
+                          <Text
+                            style={[
+                              styles.statChip,
+                              {
+                                color: colors.textSecondary,
+                                backgroundColor: colors.surface,
+                                borderColor: colors.border,
+                              },
+                            ]}
+                          >
+                            Área: <Text style={styles.bold}>{formatArea(stats.area)}</Text>
+                          </Text>
+                          <Text
+                            style={[
+                              styles.statChip,
+                              {
+                                color: colors.textSecondary,
+                                backgroundColor: colors.surface,
+                                borderColor: colors.border,
+                              },
+                            ]}
+                          >
+                            Perím.: <Text style={styles.bold}>{formatDistance(stats.perimeter)}</Text>
+                          </Text>
                         </>
                       ) : (
-                        <Text style={styles.statChip}>Distancia: <Text style={styles.bold}>{formatDistance(stats.distance)}</Text></Text>
+                        <Text
+                          style={[
+                            styles.statChip,
+                            {
+                              color: colors.textSecondary,
+                              backgroundColor: colors.surface,
+                              borderColor: colors.border,
+                            },
+                          ]}
+                        >
+                          Distancia: <Text style={styles.bold}>{formatDistance(stats.distance)}</Text>
+                        </Text>
                       )}
-                      <Text style={styles.statChip}>Puntos: <Text style={styles.bold}>{item.points?.length || stats.pointsCount || 0}</Text></Text>
+                      <Text
+                        style={[
+                          styles.statChip,
+                          {
+                            color: colors.textSecondary,
+                            backgroundColor: colors.surface,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                      >
+                        Puntos:{' '}
+                        <Text style={styles.bold}>
+                          {item.points?.length || stats.pointsCount || 0}
+                        </Text>
+                      </Text>
                     </View>
 
                     {item.notes ? (
-                      <Text style={styles.itemNotes} numberOfLines={2}>
+                      <Text
+                        style={[
+                          styles.itemNotes,
+                          { color: colors.textSecondary, backgroundColor: colors.surface },
+                        ]}
+                        numberOfLines={2}
+                      >
                         📝 {item.notes}
                       </Text>
                     ) : null}
 
                     <View style={styles.itemActionsRow}>
                       <TouchableOpacity
-                        style={styles.btnLoad}
+                        style={[styles.btnLoad, { backgroundColor: colors.primary }]}
                         onPress={() => {
                           onClose();
                           onLoadMeasurement(item);
                         }}
                       >
-                        <Text style={styles.btnLoadText}>🗺️ Cargar en Mapa</Text>
+                        <Text style={[styles.btnLoadText, { color: colors.primaryText }]}>
+                          🗺️ Cargar en Mapa
+                        </Text>
                       </TouchableOpacity>
 
                       <TouchableOpacity
-                        style={styles.btnExport}
-                        onPress={() => handleExportKml(item)}
+                        style={[
+                          styles.btnExport,
+                          { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
+                        ]}
+                        onPress={() => setExportOpenId(showFormats ? null : item.id)}
                       >
-                        <Text style={styles.btnExportText}>📤 KML</Text>
+                        <Text style={[styles.btnExportText, { color: colors.primary }]}>
+                          📤 Exportar
+                        </Text>
                       </TouchableOpacity>
 
                       <TouchableOpacity
-                        style={styles.btnDelete}
+                        style={[
+                          styles.btnDelete,
+                          { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder },
+                        ]}
                         onPress={() => handleDelete(item)}
                       >
-                        <Text style={styles.btnDeleteText}>🗑</Text>
+                        <Text style={[styles.btnDeleteText, { color: colors.danger }]}>🗑</Text>
                       </TouchableOpacity>
                     </View>
+
+                    {showFormats && (
+                      <View style={styles.formatRow}>
+                        {['kml', 'geojson', 'gpx', 'gml'].map((fmt) => (
+                          <TouchableOpacity
+                            key={fmt}
+                            style={[
+                              styles.formatPill,
+                              { backgroundColor: colors.surface, borderColor: colors.primaryBorder },
+                            ]}
+                            onPress={() => {
+                              setExportOpenId(null);
+                              exportMeasurementToFormat(item, fmt);
+                            }}
+                          >
+                            <Text style={[styles.formatPillText, { color: colors.primary }]}>
+                              {fmt.toUpperCase()}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
                   </View>
                 );
               })
             )}
           </ScrollView>
 
-          <TouchableOpacity style={styles.btnCloseFooter} onPress={onClose}>
-            <Text style={styles.btnCloseFooterText}>Cerrar</Text>
+          <TouchableOpacity
+            style={[styles.btnCloseFooter, { backgroundColor: colors.surfaceAlt }]}
+            onPress={onClose}
+          >
+            <Text style={[styles.btnCloseFooterText, { color: colors.textSecondary }]}>Cerrar</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -186,13 +288,11 @@ const SavedMeasurementsModal = ({
 const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
   },
   modalCard: {
-    backgroundColor: 'white',
     borderRadius: 16,
     width: '100%',
     maxWidth: 440,
@@ -209,26 +309,21 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#0066cc',
   },
   closeBtn: {
     padding: 4,
   },
   closeBtnText: {
     fontSize: 16,
-    color: '#888',
     fontWeight: 'bold',
   },
   searchInput: {
     borderWidth: 1,
-    borderColor: '#ddd',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 13,
-    backgroundColor: '#fafafa',
     marginBottom: 12,
-    color: '#111',
   },
   listScroll: {
     maxHeight: 400,
@@ -244,20 +339,16 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#555',
     textAlign: 'center',
   },
   emptySubText: {
     fontSize: 12,
-    color: '#888',
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 16,
   },
   itemCard: {
-    backgroundColor: '#f9fbfd',
     borderWidth: 1,
-    borderColor: '#e1edf8',
     borderRadius: 10,
     padding: 12,
     marginBottom: 10,
@@ -270,11 +361,9 @@ const styles = StyleSheet.create({
   itemTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#004080',
   },
   itemDate: {
     fontSize: 11,
-    color: '#888',
     marginTop: 2,
   },
   typeBadge: {
@@ -282,21 +371,9 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 6,
   },
-  typeBadgeArea: {
-    backgroundColor: '#e6f2ff',
-  },
-  typeBadgeDistance: {
-    backgroundColor: '#fef2f2',
-  },
   typeBadgeText: {
     fontSize: 11,
     fontWeight: 'bold',
-  },
-  typeBadgeTextArea: {
-    color: '#0066cc',
-  },
-  typeBadgeTextDistance: {
-    color: '#cc0000',
   },
   statsRow: {
     flexDirection: 'row',
@@ -306,22 +383,16 @@ const styles = StyleSheet.create({
   },
   statChip: {
     fontSize: 11,
-    color: '#555',
-    backgroundColor: '#fff',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#e5e5e5',
   },
   bold: {
     fontWeight: 'bold',
-    color: '#222',
   },
   itemNotes: {
     fontSize: 12,
-    color: '#666',
-    backgroundColor: '#fff',
     padding: 6,
     borderRadius: 6,
     marginTop: 6,
@@ -335,51 +406,57 @@ const styles = StyleSheet.create({
   },
   btnLoad: {
     flex: 2,
-    backgroundColor: '#0066cc',
     paddingVertical: 7,
     borderRadius: 6,
     alignItems: 'center',
   },
   btnLoadText: {
-    color: '#fff',
     fontSize: 12,
     fontWeight: 'bold',
   },
   btnExport: {
     flex: 1,
-    backgroundColor: '#eef4fb',
     borderWidth: 1,
-    borderColor: '#cce0ff',
     paddingVertical: 7,
     borderRadius: 6,
     alignItems: 'center',
   },
   btnExportText: {
-    color: '#0055b3',
     fontSize: 12,
     fontWeight: 'bold',
   },
   btnDelete: {
     paddingHorizontal: 10,
     paddingVertical: 7,
-    backgroundColor: '#fee',
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#fcc',
   },
   btnDeleteText: {
-    color: '#cc0000',
     fontSize: 12,
+  },
+  formatRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 8,
+  },
+  formatPill: {
+    flex: 1,
+    paddingVertical: 5,
+    borderRadius: 6,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  formatPillText: {
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   btnCloseFooter: {
     marginTop: 12,
     paddingVertical: 10,
-    backgroundColor: '#eee',
     borderRadius: 8,
     alignItems: 'center',
   },
   btnCloseFooterText: {
-    color: '#555',
     fontWeight: 'bold',
     fontSize: 13,
   },

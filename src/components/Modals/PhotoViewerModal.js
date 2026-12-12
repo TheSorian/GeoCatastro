@@ -6,28 +6,20 @@ import {
   Modal,
   Image,
   TouchableOpacity,
-  Dimensions
+  useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const PhotoViewerModal = ({ visible, photoUri, photoTitle, onClose }) => {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
-const PhotoViewerModal = ({
-  visible,
-  photoUri,
-  photoTitle,
-  onClose
-}) => {
   if (!photoUri) return null;
 
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <View style={styles.topBar}>
+        <View style={[styles.topBar, { top: Math.max(insets.top + 10, 40) }]}>
           <Text style={styles.title} numberOfLines={1}>
             {photoTitle || 'Foto de la Finca'}
           </Text>
@@ -36,12 +28,8 @@ const PhotoViewerModal = ({
           </TouchableOpacity>
         </View>
 
-        <View style={styles.imageContainer}>
-          <Image
-            source={{ uri: photoUri }}
-            style={styles.image}
-            resizeMode="contain"
-          />
+        <View style={[styles.imageContainer, { width, height: height * 0.8 }]}>
+          <Image source={{ uri: photoUri }} style={styles.image} resizeMode="contain" />
         </View>
       </View>
     </Modal>
@@ -57,7 +45,6 @@ const styles = StyleSheet.create({
   },
   topBar: {
     position: 'absolute',
-    top: 40,
     left: 0,
     right: 0,
     flexDirection: 'row',
@@ -84,8 +71,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   imageContainer: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT * 0.8,
     justifyContent: 'center',
     alignItems: 'center',
   },

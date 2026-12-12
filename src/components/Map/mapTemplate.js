@@ -1,5 +1,8 @@
+import { LEAFLET_CSS, LEAFLET_JS } from './leafletBundle';
+
 /**
- * Plantilla HTML/CSS/JavaScript completa de Leaflet para el Visor de Mapas
+ * Plantilla HTML/CSS/JavaScript completa de Leaflet (empaquetada localmente)
+ * para el Visor de Mapas de GeoCatastro.
  */
 export const getLeafletHtml = () => `
 <!DOCTYPE html>
@@ -7,8 +10,7 @@ export const getLeafletHtml = () => `
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>${LEAFLET_CSS}</style>
   <style>
     body, html, #map { width: 100%; height: 100%; margin: 0; padding: 0; background-color: #e5e3df; }
     .leaflet-control-attribution { font-size: 8px; background: rgba(255,255,255,0.7) !important; }
@@ -62,18 +64,88 @@ export const getLeafletHtml = () => `
       70% { transform: scale(1.5); opacity: 0.15; }
       100% { transform: scale(1.7); opacity: 0; }
     }
+
+    .measure-vertex-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .measure-vertex-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      box-sizing: border-box;
+    }
+
+    .measure-seg-label {
+      background: rgba(17, 24, 39, 0.84);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: bold;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 2px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
   </style>
 </head>
 <body>
   <div id="map"></div>
+  <script>${LEAFLET_JS}</script>
   <script>
-    var map = L.map('map', { 
-      zoomControl: false, 
-      maxZoom: 24, 
-      minZoom: 5 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function createPinIcon(fillColor, innerEmoji) {
+      var svg = '<svg width="32" height="42" viewBox="0 0 32 42" xmlns="http://www.w3.org/2000/svg">' +
+        '<path d="M16 0C7.163 0 0 7.163 0 16c0 11.2 16 26 16 26s16-14.8 16-26C32 7.163 24.837 0 16 0z" fill="' + fillColor + '" stroke="#ffffff" stroke-width="2"/>' +
+        '<circle cx="16" cy="15" r="6" fill="#ffffff"/>' +
+      '</svg>';
+      var html = '<div style="position:relative;width:32px;height:42px;">' + svg +
+        (innerEmoji ? '<span style="position:absolute;top:6px;left:0;right:0;text-align:center;font-size:11px;line-height:16px;">' + innerEmoji + '</span>' : '') +
+      '</div>';
+      return L.divIcon({
+        className: 'custom-svg-pin',
+        html: html,
+        iconSize: [32, 42],
+        iconAnchor: [16, 42],
+        popupAnchor: [0, -36]
+      });
+    }
+
+    var map = L.map('map', {
+      zoomControl: false,
+      maxZoom: 24,
+      minZoom: 5
     }).setView([40.4168, -3.7038], 16);
-    
+
     L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    var currentPnoaHistYear = 'PNOA2010';
+    function buildPnoaHistLayer(year) {
+      return L.tileLayer.wms('https://www.ign.es/wms/pnoa-historico', {
+        layers: year || 'PNOA2010',
+        format: 'image/jpeg',
+        transparent: false,
+        version: '1.1.1',
+        maxNativeZoom: 19,
+        maxZoom: 24,
+        attribution: '© IGN PNOA Histórico (' + (year || 'PNOA2010') + ')'
+      });
+    }
 
     // --- Capas Base ---
     var baseLayers = {
@@ -96,17 +168,42 @@ export const getLeafletHtml = () => `
         maxNativeZoom: 19,
         maxZoom: 24,
         attribution: '© Esri Satellite'
-      })
+      }),
+      'ign_pnoa_hist': buildPnoaHistLayer(currentPnoaHistYear)
     };
 
     var currentBaseKey = 'osm';
     baseLayers[currentBaseKey].addTo(map);
 
-    // Capa de Rotulación IGN (Toponimia / Calles)
+    // --- Capas Superpuestas ---
     var ignLabelsLayer = L.tileLayer('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=Rotulacion&style=default&format=image/png&TileMatrixSet=EPSG:3857&TileMatrix={z}&TileRow={y}&TileCol={x}', {
       maxNativeZoom: 20,
       maxZoom: 24,
-      transparent: true
+      transparent: true,
+      zIndex: 13
+    });
+
+    var sigpacOpacity = 0.75;
+    var sigpacLayer = L.tileLayer.wms('https://wms.mapa.gob.es/sigpac/wms', {
+      layers: 'AU.Sigpac:recinto',
+      format: 'image/png',
+      transparent: true,
+      version: '1.3.0',
+      opacity: sigpacOpacity,
+      maxZoom: 24,
+      zIndex: 12,
+      attribution: '© SIGPAC MAPA'
+    });
+
+    var mdtLayer = L.tileLayer.wms('https://servicios.idee.es/wms-inspire/mdt', {
+      layers: 'EL.ContourLine',
+      format: 'image/png',
+      transparent: true,
+      version: '1.1.1',
+      opacity: 0.75,
+      maxZoom: 24,
+      zIndex: 11,
+      attribution: '© IGN MDT'
     });
 
     // --- Capa Catastral Unificada ---
@@ -168,6 +265,56 @@ export const getLeafletHtml = () => `
     }
 
     var currentMarker = null;
+    var parcelPolygonLayer = null;
+    var favoritesLayerGroup = L.layerGroup().addTo(map);
+
+    function drawParcelPolygon(verts) {
+      if (parcelPolygonLayer) {
+        map.removeLayer(parcelPolygonLayer);
+        parcelPolygonLayer = null;
+      }
+      if (!Array.isArray(verts) || verts.length < 3) return;
+      var latlngs = [];
+      for (var i = 0; i < verts.length; i++) {
+        var v = verts[i];
+        var lat = Array.isArray(v) ? v[0] : (v.lat !== undefined ? v.lat : v.latitude);
+        var lon = Array.isArray(v) ? v[1] : (v.lng !== undefined ? v.lng : (v.lon !== undefined ? v.lon : v.longitude));
+        if (typeof lat === 'number' && typeof lon === 'number' && !isNaN(lat) && !isNaN(lon)) {
+          latlngs.push([lat, lon]);
+        }
+      }
+      if (latlngs.length >= 3) {
+        parcelPolygonLayer = L.polygon(latlngs, {
+          color: '#0284c7',
+          weight: 3,
+          opacity: 0.95,
+          fillColor: '#38bdf8',
+          fillOpacity: 0.22
+        }).addTo(map);
+      }
+    }
+
+    function renderFavoritesPins(visible, favorites) {
+      favoritesLayerGroup.clearLayers();
+      if (!visible || !Array.isArray(favorites)) return;
+      var favIcon = createPinIcon('#d97706', '⭐');
+      for (var i = 0; i < favorites.length; i++) {
+        (function(fav) {
+          if (!fav || typeof fav.lat !== 'number' || typeof fav.lon !== 'number') return;
+          var m = L.marker([fav.lat, fav.lon], { icon: favIcon, zIndexOffset: 500 });
+          var label = escapeHtml(fav.customName || fav.address || fav.refCat || 'Favorito');
+          m.bindTooltip(label, { direction: 'top', offset: [0, -34] });
+          m.on('click', function() {
+            window.ReactNativeWebView.postMessage(JSON.stringify({
+              type: 'FAVORITE_PIN_CLICK',
+              id: fav.id,
+              favorite: fav
+            }));
+          });
+          favoritesLayerGroup.addLayer(m);
+        })(favorites[i]);
+      }
+    }
 
     // --- Marcador de Ubicación del Usuario con Brújula / Rumbo ---
     var userLocationMarker = null;
@@ -219,13 +366,21 @@ export const getLeafletHtml = () => `
       }
     }
 
-    // --- Sistema de Medición y Ajuste Magnético (Snapping) ---
+    // --- Sistema de Medición Avanzada + Snapping + Etiquetas + Vértices Arrastrables ---
     var measureMode = null; // null | 'distance' | 'area'
     var snapEnabled = true;
+    var MAX_CACHED_VERTICES = 1500;
     var cachedParcelVertices = [];
     var measurePoints = [];
     var measureMarkers = [];
+    var measureSegmentLabels = [];
     var measureLineOrPolygon = null;
+
+    function formatSegDistance(meters) {
+      if (meters >= 1000) return (meters / 1000).toFixed(2) + ' km';
+      if (meters < 10) return meters.toFixed(2) + ' m';
+      return meters.toFixed(1) + ' m';
+    }
 
     function addCachedVertices(verts) {
       if (!Array.isArray(verts)) return;
@@ -237,7 +392,7 @@ export const getLeafletHtml = () => `
         if (typeof lat === 'number' && typeof lon === 'number' && !isNaN(lat) && !isNaN(lon)) {
           var ll = L.latLng(lat, lon);
           var exists = false;
-          for (var j = 0; j < cachedParcelVertices.length; j++) {
+          for (var j = Math.max(0, cachedParcelVertices.length - 120); j < cachedParcelVertices.length; j++) {
             if (cachedParcelVertices[j].distanceTo(ll) < 0.25) {
               exists = true;
               break;
@@ -248,6 +403,10 @@ export const getLeafletHtml = () => `
             addedCount++;
           }
         }
+      }
+
+      if (cachedParcelVertices.length > MAX_CACHED_VERTICES) {
+        cachedParcelVertices.splice(0, cachedParcelVertices.length - MAX_CACHED_VERTICES);
       }
 
       if (addedCount > 0 && measurePoints.length > 0 && snapEnabled) {
@@ -307,10 +466,10 @@ export const getLeafletHtml = () => `
         avgLat += (pt.lat !== undefined ? pt.lat : pt[0]);
       }
       avgLat = (avgLat / len) * (Math.PI / 180);
-      
+
       var kx = 111319.49079327357 * Math.cos(avgLat);
       var ky = 111132.954;
-      
+
       var area = 0;
       for (var j = 0; j < len; j++) {
         var c1 = coords[j];
@@ -319,7 +478,7 @@ export const getLeafletHtml = () => `
         var lng1 = c1.lng !== undefined ? c1.lng : (c1.lon !== undefined ? c1.lon : c1[1]);
         var lat2 = c2.lat !== undefined ? c2.lat : c2[0];
         var lng2 = c2.lng !== undefined ? c2.lng : (c2.lon !== undefined ? c2.lon : c2[1]);
-        
+
         var x1 = lng1 * kx;
         var y1 = lat1 * ky;
         var x2 = lng2 * kx;
@@ -329,13 +488,27 @@ export const getLeafletHtml = () => `
       return Math.abs(area / 2.0);
     }
 
-    function updateMeasureGraphics(wasSnapped) {
-      measureMarkers.forEach(function(m) { map.removeLayer(m); });
-      measureMarkers = [];
+    function addSegmentLabel(p1, p2, distMeters) {
+      if (distMeters < 1 || measurePoints.length > 25) return;
+      var midLat = (p1.lat + p2.lat) / 2;
+      var midLng = (p1.lng + p2.lng) / 2;
+      var labelIcon = L.divIcon({
+        className: 'measure-seg-label-wrapper',
+        html: '<div class="measure-seg-label">' + formatSegDistance(distMeters) + '</div>',
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+      var mLabel = L.marker([midLat, midLng], { icon: labelIcon, interactive: false }).addTo(map);
+      measureSegmentLabels.push(mLabel);
+    }
+
+    function updateMeasureShapeAndStats(wasSnapped) {
       if (measureLineOrPolygon) {
         map.removeLayer(measureLineOrPolygon);
         measureLineOrPolygon = null;
       }
+      measureSegmentLabels.forEach(function(lbl) { map.removeLayer(lbl); });
+      measureSegmentLabels = [];
 
       if (measurePoints.length === 0) {
         notifyRNMeasureUpdate(0, 0, 0, 0, false, []);
@@ -346,22 +519,11 @@ export const getLeafletHtml = () => `
       var totalArea = 0;
       var totalPerimeter = 0;
 
-      for (var i = 0; i < measurePoints.length; i++) {
-        var pt = measurePoints[i];
-        var isLast = (i === measurePoints.length - 1);
-        var marker = L.circleMarker([pt.lat, pt.lng], {
-          radius: isLast ? 7 : 5,
-          color: '#ffffff',
-          weight: 2,
-          fillColor: measureMode === 'distance' ? '#e63946' : '#0066cc',
-          fillOpacity: 1
-        }).addTo(map);
-        measureMarkers.push(marker);
-      }
-
       if (measureMode === 'distance') {
         for (var j = 0; j < measurePoints.length - 1; j++) {
-          totalDistance += L.latLng(measurePoints[j]).distanceTo(L.latLng(measurePoints[j + 1]));
+          var segDist = L.latLng(measurePoints[j]).distanceTo(L.latLng(measurePoints[j + 1]));
+          totalDistance += segDist;
+          addSegmentLabel(measurePoints[j], measurePoints[j + 1], segDist);
         }
         if (measurePoints.length >= 2) {
           measureLineOrPolygon = L.polyline(measurePoints, {
@@ -376,7 +538,10 @@ export const getLeafletHtml = () => `
         if (measurePoints.length >= 3) {
           totalArea = computePolygonArea(measurePoints);
           for (var k = 0; k < measurePoints.length; k++) {
-            totalPerimeter += L.latLng(measurePoints[k]).distanceTo(L.latLng(measurePoints[(k + 1) % measurePoints.length]));
+            var nextPt = measurePoints[(k + 1) % measurePoints.length];
+            var sideDist = L.latLng(measurePoints[k]).distanceTo(L.latLng(nextPt));
+            totalPerimeter += sideDist;
+            addSegmentLabel(measurePoints[k], nextPt, sideDist);
           }
           measureLineOrPolygon = L.polygon(measurePoints, {
             color: '#0066cc',
@@ -387,6 +552,7 @@ export const getLeafletHtml = () => `
           }).addTo(map);
         } else if (measurePoints.length === 2) {
           totalPerimeter = L.latLng(measurePoints[0]).distanceTo(L.latLng(measurePoints[1]));
+          addSegmentLabel(measurePoints[0], measurePoints[1], totalPerimeter);
           measureLineOrPolygon = L.polyline(measurePoints, {
             color: '#0066cc',
             weight: 2.5,
@@ -396,6 +562,62 @@ export const getLeafletHtml = () => `
         }
         notifyRNMeasureUpdate(totalPerimeter, totalArea, totalPerimeter, measurePoints.length, wasSnapped, measurePoints);
       }
+    }
+
+    function updateMeasureGraphics(wasSnapped) {
+      measureMarkers.forEach(function(m) { map.removeLayer(m); });
+      measureMarkers = [];
+
+      if (measurePoints.length === 0) {
+        updateMeasureShapeAndStats(false);
+        return;
+      }
+
+      var dotColor = measureMode === 'distance' ? '#e63946' : '#0066cc';
+
+      for (var i = 0; i < measurePoints.length; i++) {
+        (function(idx) {
+          var pt = measurePoints[idx];
+          var isLast = (idx === measurePoints.length - 1);
+          var size = isLast ? 18 : 14;
+          var vIcon = L.divIcon({
+            className: 'measure-vertex-handle',
+            html: '<div class="measure-vertex-dot" style="width:' + size + 'px;height:' + size + 'px;background:' + dotColor + ';"></div>',
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
+          });
+          var marker = L.marker([pt.lat, pt.lng], {
+            icon: vIcon,
+            draggable: true,
+            zIndexOffset: 900
+          }).addTo(map);
+
+          marker.on('drag', function(ev) {
+            measurePoints[idx] = ev.target.getLatLng();
+            updateMeasureShapeAndStats(false);
+          });
+
+          marker.on('dragend', function(ev) {
+            var pos = ev.target.getLatLng();
+            var snapped = false;
+            if (snapEnabled) {
+              var nearest = findNearestVertex(pos, 35);
+              if (nearest) {
+                pos = nearest;
+                snapped = true;
+                ev.target.setLatLng(pos);
+                triggerSnapVisual(pos);
+              }
+            }
+            measurePoints[idx] = pos;
+            updateMeasureShapeAndStats(snapped);
+          });
+
+          measureMarkers.push(marker);
+        })(i);
+      }
+
+      updateMeasureShapeAndStats(wasSnapped);
     }
 
     function notifyRNMeasureUpdate(dist, area, perim, count, snapped, points) {
@@ -425,7 +647,7 @@ export const getLeafletHtml = () => `
       try {
         var rawData = event.data;
         var data = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
-        
+
         if (data.type === 'CHANGE_REGION') {
           currentWMSUrl = data.wmsUrl;
           currentWMSLayers = data.wmsLayers || 'catastro';
@@ -435,9 +657,9 @@ export const getLeafletHtml = () => `
           var targetZoom = data.zoom || Math.min(Math.max(map.getZoom(), 19), 24);
           map.setView([data.lat, data.lon], targetZoom);
           if (currentMarker) map.removeLayer(currentMarker);
-          currentMarker = L.marker([data.lat, data.lon]).addTo(map);
+          currentMarker = L.marker([data.lat, data.lon], { icon: createPinIcon('#0066cc', '') }).addTo(map);
           if (data.ref && data.ref !== 'Sin edificio en el centro de la calle') {
-            currentMarker.bindPopup('<b>Ref. Catastral:</b><br>' + data.ref).openPopup();
+            currentMarker.bindPopup('<b>Ref. Catastral:</b><br>' + escapeHtml(data.ref)).openPopup();
           }
         } else if (data.type === 'SET_BASE_LAYER') {
           if (baseLayers[currentBaseKey]) map.removeLayer(baseLayers[currentBaseKey]);
@@ -445,6 +667,17 @@ export const getLeafletHtml = () => `
           if (baseLayers[currentBaseKey]) {
             baseLayers[currentBaseKey].addTo(map);
             baseLayers[currentBaseKey].bringToBack();
+          }
+        } else if (data.type === 'SET_PNOA_HIST_YEAR') {
+          currentPnoaHistYear = data.year || 'PNOA2010';
+          var wasHist = (currentBaseKey === 'ign_pnoa_hist');
+          if (wasHist && baseLayers.ign_pnoa_hist) {
+            map.removeLayer(baseLayers.ign_pnoa_hist);
+          }
+          baseLayers.ign_pnoa_hist = buildPnoaHistLayer(currentPnoaHistYear);
+          if (wasHist) {
+            baseLayers.ign_pnoa_hist.addTo(map);
+            baseLayers.ign_pnoa_hist.bringToBack();
           }
         } else if (data.type === 'SET_CATASTRO_VISIBILITY') {
           catastroVisible = data.visible;
@@ -458,6 +691,27 @@ export const getLeafletHtml = () => `
           } else {
             map.removeLayer(ignLabelsLayer);
           }
+        } else if (data.type === 'SET_SIGPAC_VISIBILITY') {
+          if (data.visible) {
+            sigpacLayer.addTo(map);
+          } else {
+            map.removeLayer(sigpacLayer);
+          }
+        } else if (data.type === 'SET_SIGPAC_OPACITY') {
+          sigpacOpacity = data.opacity;
+          sigpacLayer.setOpacity(sigpacOpacity);
+        } else if (data.type === 'SET_MDT_VISIBILITY') {
+          if (data.visible) {
+            mdtLayer.addTo(map);
+          } else {
+            map.removeLayer(mdtLayer);
+          }
+        } else if (data.type === 'SHOW_PARCEL_POLYGON') {
+          drawParcelPolygon(data.vertices);
+        } else if (data.type === 'CLEAR_PARCEL_POLYGON') {
+          drawParcelPolygon([]);
+        } else if (data.type === 'SET_FAVORITES_PINS') {
+          renderFavoritesPins(!!data.visible, data.favorites || []);
         } else if (data.type === 'SET_MEASURE_MODE') {
           measureMode = data.mode;
           clearAllMeasure();
@@ -496,7 +750,6 @@ export const getLeafletHtml = () => `
             map.setView([data.lat, data.lon], Math.max(map.getZoom(), 18));
           }
         } else if (data.type === 'LOAD_GEOMETRY') {
-          // Carga una medición externa o importada de KML
           measureMode = data.mode || (data.points.length >= 3 ? 'area' : 'distance');
           measurePoints = [];
           for (var p = 0; p < data.points.length; p++) {
@@ -553,8 +806,8 @@ export const getLeafletHtml = () => `
         }));
       } else {
         if (currentMarker) map.removeLayer(currentMarker);
-        currentMarker = L.marker([e.latlng.lat, e.latlng.lng]).addTo(map);
-        
+        currentMarker = L.marker([e.latlng.lat, e.latlng.lng], { icon: createPinIcon('#0066cc', '') }).addTo(map);
+
         window.ReactNativeWebView.postMessage(JSON.stringify({
           type: 'MAP_CLICK',
           lat: e.latlng.lat,
@@ -562,6 +815,10 @@ export const getLeafletHtml = () => `
         }));
       }
     });
+
+    try {
+      window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'MAP_READY' }));
+    } catch (e) {}
   </script>
 </body>
 </html>

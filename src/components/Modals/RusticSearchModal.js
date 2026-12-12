@@ -8,16 +8,13 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert
+  Alert,
 } from 'react-native';
-import { cadastreService } from '../../../services/cadastre/CadastreService';
+import { cadastreService } from '../../services/cadastre/CadastreService';
+import { useAppTheme } from '../../utils/theme';
 
-const RusticSearchModal = ({
-  visible,
-  onClose,
-  onSelectParcel,
-  selectedRegion = 'ES'
-}) => {
+const RusticSearchModal = ({ visible, onClose, onSelectParcel, selectedRegion = 'ES' }) => {
+  const { colors } = useAppTheme();
   const [provincia, setProvincia] = useState('');
   const [municipio, setMunicipio] = useState('');
   const [poligono, setPoligono] = useState('');
@@ -32,33 +29,43 @@ const RusticSearchModal = ({
   const [filteredMunicipalities, setFilteredMunicipalities] = useState([]);
   const [showMuniList, setShowMuniList] = useState(false);
 
-  useEffect(() => {
-    if (visible && provincesList.length === 0) {
-      cadastreService.getProvincias(selectedRegion)
-        .then((list) => {
-          setProvincesList(list || []);
-        })
-        .catch(() => {});
-    }
-  }, [visible]);
+  const muniTimerRef = useRef(null);
 
-  // Cargar lista de municipios cuando cambia la provincia
   useEffect(() => {
-    if (provincia.trim().length >= 3) {
-      cadastreService.getMunicipios(provincia.trim().toUpperCase(), selectedRegion)
-        .then((list) => {
-          setMunicipalitiesList(list || []);
-        })
+    if (visible) {
+      cadastreService
+        .getProvincias(selectedRegion)
+        .then((list) => setProvincesList(list || []))
         .catch(() => {});
-    } else {
-      setMunicipalitiesList([]);
     }
-  }, [provincia]);
+  }, [visible, selectedRegion]);
+
+  // Debounce al escribir provincia + limpieza al desmontar
+  useEffect(() => {
+    if (muniTimerRef.current) clearTimeout(muniTimerRef.current);
+
+    const trimmed = provincia.trim();
+    if (trimmed.length < 3) {
+      setMunicipalitiesList([]);
+      return;
+    }
+
+    muniTimerRef.current = setTimeout(() => {
+      cadastreService
+        .getMunicipios(trimmed.toUpperCase(), selectedRegion)
+        .then((list) => setMunicipalitiesList(list || []))
+        .catch(() => {});
+    }, 300);
+
+    return () => {
+      if (muniTimerRef.current) clearTimeout(muniTimerRef.current);
+    };
+  }, [provincia, selectedRegion]);
 
   const handleProvinciaChange = (text) => {
     setProvincia(text);
     if (text.trim().length > 0) {
-      const filtered = provincesList.filter(p =>
+      const filtered = provincesList.filter((p) =>
         p.name.toLowerCase().includes(text.toLowerCase())
       );
       setFilteredProvinces(filtered);
@@ -71,18 +78,12 @@ const RusticSearchModal = ({
   const selectProvinceItem = (provItem) => {
     setProvincia(provItem.name);
     setShowProvList(false);
-    // Cargar municipios de inmediato
-    cadastreService.getMunicipios(provItem.name, selectedRegion)
-      .then((list) => {
-        setMunicipalitiesList(list || []);
-      })
-      .catch(() => {});
   };
 
   const handleMunicipioChange = (text) => {
     setMunicipio(text);
     if (text.trim().length > 0 && municipalitiesList.length > 0) {
-      const filtered = municipalitiesList.filter(m =>
+      const filtered = municipalitiesList.filter((m) =>
         m.name.toLowerCase().includes(text.toLowerCase())
       );
       setFilteredMunicipalities(filtered);
@@ -99,7 +100,10 @@ const RusticSearchModal = ({
 
   const handleSearch = async () => {
     if (!provincia.trim() || !municipio.trim() || !poligono.trim() || !parcela.trim()) {
-      Alert.alert('Campos incompletos', 'Por favor rellena Provincia, Municipio, Polígono y Parcela.');
+      Alert.alert(
+        'Campos incompletos',
+        'Por favor rellena Provincia, Municipio, Polígono y Parcela.'
+      );
       return;
     }
 
@@ -122,7 +126,7 @@ const RusticSearchModal = ({
           lat: result.lat,
           lon: result.lon,
           ref: result.ref,
-          address: result.address
+          address: result.address,
         });
       } else {
         Alert.alert(
@@ -138,69 +142,88 @@ const RusticSearchModal = ({
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View style={styles.modalBackdrop}>
-        <View style={styles.modalCard}>
+    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
+      <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
+        <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
           <View style={styles.header}>
-            <Text style={styles.title}>🌾 Búsqueda Rústica</Text>
+            <Text style={[styles.title, { color: colors.primary }]}>🌾 Búsqueda Rústica</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={styles.closeBtnText}>✕</Text>
+              <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>✕</Text>
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.subtitle}>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             Localiza fincas rústicas mediante sus datos oficiales de polígono y parcela.
           </Text>
 
           <ScrollView style={styles.formScroll} keyboardShouldPersistTaps="handled">
-            <Text style={styles.fieldLabel}>Provincia</Text>
+            <Text style={[styles.fieldLabel, { color: colors.text }]}>Provincia</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                {
+                  borderColor: colors.borderStrong,
+                  backgroundColor: colors.inputBg,
+                  color: colors.text,
+                },
+              ]}
               placeholder="Ej: SORIA, MADRID, TOLEDO..."
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.textMuted}
               value={provincia}
               onChangeText={handleProvinciaChange}
               autoCapitalize="characters"
             />
 
             {showProvList && (
-              <View style={styles.dropdownList}>
+              <View
+                style={[
+                  styles.dropdownList,
+                  { backgroundColor: colors.surface, borderColor: colors.primary },
+                ]}
+              >
                 {filteredProvinces.slice(0, 6).map((p, idx) => (
                   <TouchableOpacity
                     key={idx}
-                    style={styles.dropdownItem}
+                    style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
                     onPress={() => selectProvinceItem(p)}
                   >
-                    <Text style={styles.dropdownItemText}>{p.name}</Text>
+                    <Text style={[styles.dropdownItemText, { color: colors.text }]}>{p.name}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
             )}
 
-            <Text style={styles.fieldLabel}>Municipio</Text>
+            <Text style={[styles.fieldLabel, { color: colors.text }]}>Municipio</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                {
+                  borderColor: colors.borderStrong,
+                  backgroundColor: colors.inputBg,
+                  color: colors.text,
+                },
+              ]}
               placeholder="Ej: CIDONES, COLMENAR VIEJO..."
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.textMuted}
               value={municipio}
               onChangeText={handleMunicipioChange}
               autoCapitalize="characters"
             />
 
             {showMuniList && (
-              <View style={styles.dropdownList}>
+              <View
+                style={[
+                  styles.dropdownList,
+                  { backgroundColor: colors.surface, borderColor: colors.primary },
+                ]}
+              >
                 {filteredMunicipalities.slice(0, 6).map((m, idx) => (
                   <TouchableOpacity
                     key={idx}
-                    style={styles.dropdownItem}
+                    style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
                     onPress={() => selectMunicipalityItem(m)}
                   >
-                    <Text style={styles.dropdownItemText}>{m.name}</Text>
+                    <Text style={[styles.dropdownItemText, { color: colors.text }]}>{m.name}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -208,11 +231,18 @@ const RusticSearchModal = ({
 
             <View style={styles.rowTwoCols}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.fieldLabel}>Polígono</Text>
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>Polígono</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    {
+                      borderColor: colors.borderStrong,
+                      backgroundColor: colors.inputBg,
+                      color: colors.text,
+                    },
+                  ]}
                   placeholder="Ej: 23"
-                  placeholderTextColor="#999"
+                  placeholderTextColor={colors.textMuted}
                   value={poligono}
                   onChangeText={setPoligono}
                   keyboardType="numeric"
@@ -220,11 +250,18 @@ const RusticSearchModal = ({
               </View>
 
               <View style={{ flex: 1 }}>
-                <Text style={styles.fieldLabel}>Parcela</Text>
+                <Text style={[styles.fieldLabel, { color: colors.text }]}>Parcela</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    {
+                      borderColor: colors.borderStrong,
+                      backgroundColor: colors.inputBg,
+                      color: colors.text,
+                    },
+                  ]}
                   placeholder="Ej: 5051"
-                  placeholderTextColor="#999"
+                  placeholderTextColor={colors.textMuted}
                   value={parcela}
                   onChangeText={setParcela}
                   keyboardType="numeric"
@@ -234,15 +271,25 @@ const RusticSearchModal = ({
           </ScrollView>
 
           <View style={styles.actionsRow}>
-            <TouchableOpacity style={styles.btnCancel} onPress={onClose} disabled={loading}>
-              <Text style={styles.btnCancelText}>Cancelar</Text>
+            <TouchableOpacity
+              style={[styles.btnCancel, { backgroundColor: colors.surfaceAlt }]}
+              onPress={onClose}
+              disabled={loading}
+            >
+              <Text style={[styles.btnCancelText, { color: colors.textSecondary }]}>Cancelar</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.btnSearch} onPress={handleSearch} disabled={loading}>
+            <TouchableOpacity
+              style={[styles.btnSearch, { backgroundColor: colors.primary }]}
+              onPress={handleSearch}
+              disabled={loading}
+            >
               {loading ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={colors.primaryText} />
               ) : (
-                <Text style={styles.btnSearchText}>Buscar Finca</Text>
+                <Text style={[styles.btnSearchText, { color: colors.primaryText }]}>
+                  Buscar Finca
+                </Text>
               )}
             </TouchableOpacity>
           </View>
@@ -255,22 +302,16 @@ const RusticSearchModal = ({
 const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalCard: {
-    backgroundColor: 'white',
     borderRadius: 16,
     width: '100%',
     maxWidth: 420,
     padding: 20,
     elevation: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
   },
   header: {
     flexDirection: 'row',
@@ -281,19 +322,16 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#0066cc',
   },
   closeBtn: {
     padding: 4,
   },
   closeBtnText: {
     fontSize: 16,
-    color: '#888',
     fontWeight: 'bold',
   },
   subtitle: {
     fontSize: 12,
-    color: '#666',
     marginBottom: 16,
     lineHeight: 16,
   },
@@ -303,19 +341,15 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#333',
     marginBottom: 4,
     marginTop: 8,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 9,
     fontSize: 13,
-    backgroundColor: '#fafafa',
-    color: '#111',
   },
   rowTwoCols: {
     flexDirection: 'row',
@@ -323,9 +357,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   dropdownList: {
-    backgroundColor: '#fff',
     borderWidth: 1,
-    borderColor: '#0066cc',
     borderRadius: 6,
     marginTop: 2,
     maxHeight: 160,
@@ -335,11 +367,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
   },
   dropdownItemText: {
     fontSize: 13,
-    color: '#333',
   },
   actionsRow: {
     flexDirection: 'row',
@@ -349,24 +379,20 @@ const styles = StyleSheet.create({
   btnCancel: {
     flex: 1,
     paddingVertical: 12,
-    backgroundColor: '#eee',
     borderRadius: 8,
     alignItems: 'center',
   },
   btnCancelText: {
-    color: '#666',
     fontWeight: 'bold',
     fontSize: 13,
   },
   btnSearch: {
     flex: 2,
     paddingVertical: 12,
-    backgroundColor: '#0066cc',
     borderRadius: 8,
     alignItems: 'center',
   },
   btnSearchText: {
-    color: '#fff',
     fontWeight: 'bold',
     fontSize: 13,
   },

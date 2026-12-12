@@ -7,16 +7,13 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Alert
+  Alert,
 } from 'react-native';
 import { formatArea, formatDistance } from '../../utils/formatters';
+import { useAppTheme } from '../../utils/theme';
 
-const SaveMeasurementModal = ({
-  visible,
-  onClose,
-  measurementData,
-  onSave
-}) => {
+const SaveMeasurementModal = ({ visible, onClose, measurementData, onSave }) => {
+  const { colors } = useAppTheme();
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -24,9 +21,10 @@ const SaveMeasurementModal = ({
     if (visible && measurementData) {
       const mode = measurementData.mode;
       const stats = measurementData.stats || {};
-      const defaultName = mode === 'area'
-        ? `Polígono ${formatArea(stats.area || 0)}`
-        : `Línea ${formatDistance(stats.distance || 0)}`;
+      const defaultName =
+        mode === 'area'
+          ? `Polígono ${formatArea(stats.area || 0)}`
+          : `Línea ${formatDistance(stats.distance || 0)}`;
       setName(measurementData.name || defaultName);
       setNotes(measurementData.notes || '');
     }
@@ -40,7 +38,7 @@ const SaveMeasurementModal = ({
     onSave({
       ...measurementData,
       name: name.trim(),
-      notes: notes.trim()
+      notes: notes.trim(),
     });
     onClose();
   };
@@ -49,48 +47,76 @@ const SaveMeasurementModal = ({
   const isArea = measurementData?.mode === 'area';
 
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View style={styles.modalBackdrop}>
-        <View style={styles.modalCard}>
+    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
+      <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
+        <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
           <View style={styles.header}>
-            <Text style={styles.title}>💾 Guardar Medición</Text>
+            <Text style={[styles.title, { color: colors.primary }]}>💾 Guardar Medición</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={styles.closeBtnText}>✕</Text>
+              <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>✕</Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView style={{ maxHeight: 380 }} keyboardShouldPersistTaps="handled">
-            <View style={styles.statsSummaryBox}>
+            <View
+              style={[
+                styles.statsSummaryBox,
+                { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
+              ]}
+            >
               {isArea ? (
                 <>
-                  <Text style={styles.summaryItem}>📐 <Text style={styles.boldText}>Área:</Text> {formatArea(stats.area || 0)}</Text>
-                  <Text style={styles.summaryItem}>📏 <Text style={styles.boldText}>Perímetro:</Text> {formatDistance(stats.perimeter || 0)}</Text>
+                  <Text style={[styles.summaryItem, { color: colors.text }]}>
+                    📐 <Text style={styles.boldText}>Área:</Text> {formatArea(stats.area || 0)}
+                  </Text>
+                  <Text style={[styles.summaryItem, { color: colors.text }]}>
+                    📏 <Text style={styles.boldText}>Perímetro:</Text>{' '}
+                    {formatDistance(stats.perimeter || 0)}
+                  </Text>
                 </>
               ) : (
-                <Text style={styles.summaryItem}>📏 <Text style={styles.boldText}>Distancia Total:</Text> {formatDistance(stats.distance || 0)}</Text>
+                <Text style={[styles.summaryItem, { color: colors.text }]}>
+                  📏 <Text style={styles.boldText}>Distancia Total:</Text>{' '}
+                  {formatDistance(stats.distance || 0)}
+                </Text>
               )}
-              <Text style={styles.summaryItem}>📍 <Text style={styles.boldText}>Vértices:</Text> {stats.pointsCount || measurementData?.points?.length || 0}</Text>
+              <Text style={[styles.summaryItem, { color: colors.text }]}>
+                📍 <Text style={styles.boldText}>Vértices:</Text>{' '}
+                {stats.pointsCount || measurementData?.points?.length || 0}
+              </Text>
             </View>
 
-            <Text style={styles.fieldLabel}>Nombre de la Medición</Text>
+            <Text style={[styles.fieldLabel, { color: colors.text }]}>Nombre de la Medición</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                {
+                  borderColor: colors.borderStrong,
+                  backgroundColor: colors.inputBg,
+                  color: colors.text,
+                },
+              ]}
               placeholder="Ej: Vallado finca norte, Zona huerto..."
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.textMuted}
               value={name}
               onChangeText={setName}
             />
 
-            <Text style={styles.fieldLabel}>Notas Privadas (Opcional)</Text>
+            <Text style={[styles.fieldLabel, { color: colors.text }]}>
+              Notas Privadas (Opcional)
+            </Text>
             <TextInput
-              style={[styles.input, styles.textArea]}
+              style={[
+                styles.input,
+                styles.textArea,
+                {
+                  borderColor: colors.borderStrong,
+                  backgroundColor: colors.inputBg,
+                  color: colors.text,
+                },
+              ]}
               placeholder="Añade observaciones, metros de alambre, tipo de terreno..."
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.textMuted}
               value={notes}
               onChangeText={setNotes}
               multiline={true}
@@ -99,12 +125,18 @@ const SaveMeasurementModal = ({
           </ScrollView>
 
           <View style={styles.actionsRow}>
-            <TouchableOpacity style={styles.btnCancel} onPress={onClose}>
-              <Text style={styles.btnCancelText}>Cancelar</Text>
+            <TouchableOpacity
+              style={[styles.btnCancel, { backgroundColor: colors.surfaceAlt }]}
+              onPress={onClose}
+            >
+              <Text style={[styles.btnCancelText, { color: colors.textSecondary }]}>Cancelar</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.btnSave} onPress={handleSave}>
-              <Text style={styles.btnSaveText}>Guardar</Text>
+            <TouchableOpacity
+              style={[styles.btnSave, { backgroundColor: colors.primary }]}
+              onPress={handleSave}
+            >
+              <Text style={[styles.btnSaveText, { color: colors.primaryText }]}>Guardar</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -116,13 +148,11 @@ const SaveMeasurementModal = ({
 const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalCard: {
-    backgroundColor: 'white',
     borderRadius: 16,
     width: '100%',
     maxWidth: 420,
@@ -138,27 +168,22 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#0066cc',
   },
   closeBtn: {
     padding: 4,
   },
   closeBtnText: {
     fontSize: 16,
-    color: '#888',
     fontWeight: 'bold',
   },
   statsSummaryBox: {
-    backgroundColor: '#f0f7ff',
     borderWidth: 1,
-    borderColor: '#cce3ff',
     borderRadius: 8,
     padding: 10,
     marginBottom: 12,
   },
   summaryItem: {
     fontSize: 13,
-    color: '#004080',
     marginVertical: 2,
   },
   boldText: {
@@ -167,19 +192,15 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#333',
     marginBottom: 4,
     marginTop: 8,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 9,
     fontSize: 13,
-    backgroundColor: '#fafafa',
-    color: '#111',
   },
   textArea: {
     height: 70,
@@ -193,24 +214,20 @@ const styles = StyleSheet.create({
   btnCancel: {
     flex: 1,
     paddingVertical: 12,
-    backgroundColor: '#eee',
     borderRadius: 8,
     alignItems: 'center',
   },
   btnCancelText: {
-    color: '#666',
     fontWeight: 'bold',
     fontSize: 13,
   },
   btnSave: {
     flex: 2,
     paddingVertical: 12,
-    backgroundColor: '#0066cc',
     borderRadius: 8,
     alignItems: 'center',
   },
   btnSaveText: {
-    color: '#fff',
     fontWeight: 'bold',
     fontSize: 13,
   },

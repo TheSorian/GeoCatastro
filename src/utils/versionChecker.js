@@ -12,10 +12,17 @@ export const isVersionNewer = (current, latest) => {
   return false;
 };
 
-export const checkAppUpdate = async (currentVersion) => {
+export const checkAppUpdate = async (currentVersion, manual = false) => {
   try {
-    const response = await fetch('https://api.github.com/repos/TheSorian/GeoCatastro/releases/latest');
-    if (!response.ok) return;
+    const response = await fetch(
+      'https://api.github.com/repos/TheSorian/GeoCatastro/releases/latest'
+    );
+    if (!response.ok) {
+      if (manual) {
+        Alert.alert('Comprobación de versión', 'No se pudo consultar la última versión disponible.');
+      }
+      return;
+    }
 
     const data = await response.json();
     const latestTag = data?.tag_name || '';
@@ -43,10 +50,19 @@ export const checkAppUpdate = async (currentVersion) => {
                   await Linking.openURL(data.html_url);
                 }
               }
-            }
-          }
+            },
+          },
         ]
       );
+    } else if (manual) {
+      Alert.alert(
+        'App Actualizada',
+        `Ya tienes instalada la última versión (v${currentVersion}).`
+      );
     }
-  } catch (e) {}
+  } catch (e) {
+    if (manual) {
+      Alert.alert('Sin conexión', 'No se pudo comprobar si hay actualizaciones.');
+    }
+  }
 };
