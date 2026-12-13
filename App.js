@@ -586,7 +586,8 @@ class AppErrorBoundary extends React.Component {
 
   render() {
     if (this.state.error) {
-      const message = this.state.error.stack || this.state.error.message || String(this.state.error);
+      const message =
+        this.state.error.stack || this.state.error.message || String(this.state.error);
       return (
         <View style={styles.bootError}>
           <Text style={styles.bootErrorTitle}>GeoCatastro no ha podido arrancar</Text>
