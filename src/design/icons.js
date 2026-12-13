@@ -77,6 +77,9 @@ export const ICONS = {
 
   // Ajustes
   settings: 'cog-outline',
+  notification: 'bell-ring-outline',
+  lock: 'lock-outline',
+  pallet: 'pallet',
   theme: 'theme-light-dark',
   dark: 'weather-night',
   light: 'white-balance-sunny',

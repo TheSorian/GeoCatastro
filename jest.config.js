@@ -34,6 +34,8 @@ module.exports = {
         // en Jest no hay loader para binarios. Se mockea el paquete entero.
         '@expo/vector-icons/(.*)$': '<rootDir>/__mocks__/vectorIconsMock.js',
         '^@expo/vector-icons$': '<rootDir>/__mocks__/vectorIconsMock.js',
+        '^expo-notifications$': '<rootDir>/__mocks__/expoNotificationsMock.js',
+        '^expo-task-manager$': '<rootDir>/__mocks__/expoTaskManagerMock.js',
       },
       transformIgnorePatterns: [
         'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|expo(nent)?|expo-.*|@expo(nent)?/.*|@expo-google-fonts/.*|react-native-svg|react-native-reanimated|react-native-worklets|react-native-gesture-handler|@react-native-async-storage)/)',

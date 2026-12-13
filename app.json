@@ -24,7 +24,10 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Permite a GeoCatastro acceder a tu ubicación actual para situarte en el mapa y cargar el catastro correspondiente."
+          "locationAlwaysAndWhenInUsePermission": "Permite a GeoCatastro acceder a tu ubicación actual para situarte en el mapa y cargar el catastro correspondiente.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": false
         }
       ],
       [
@@ -40,6 +43,12 @@
         {
           "configureAndroidBackup": true
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1E7A46"
+        }
       ]
     ],
     "ios": {
@@ -53,7 +62,17 @@
     },
     "android": {
       "package": "com.thesorian.geocatastro",
-      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "CAMERA"],
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "ACCESS_BACKGROUND_LOCATION",
+        "POST_NOTIFICATIONS",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE"
+      ],
       "splash": {
         "image": "./assets/splash-icon.png",
         "resizeMode": "contain",

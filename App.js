@@ -44,6 +44,7 @@ import FichaWebViewModal from './src/components/Modals/FichaWebViewModal';
 import { initObservability } from './src/services/observability/sentry';
 import SettingsModal from './src/components/Modals/SettingsModal';
 import RecentParcelsModal from './src/components/Modals/RecentParcelsModal';
+import GeofenceModal from './src/components/Modals/GeofenceModal';
 import CompareParcelsModal from './src/components/Modals/CompareParcelsModal';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -74,6 +75,7 @@ function GeoCatastroApp() {
   const [showSubparcels, setShowSubparcels] = useState(false);
   const [recentModalVisible, setRecentModalVisible] = useState(false);
   const [compareVisible, setCompareVisible] = useState(false);
+  const [geofenceVisible, setGeofenceVisible] = useState(false);
   const [compareIds, setCompareIds] = useState([]);
 
   const mapViewerRef = useRef(null);
@@ -407,6 +409,7 @@ function GeoCatastroApp() {
         showFavoritesOnMap={cadastre.showFavoritesOnMap}
         onToggleFavoritesOnMap={cadastre.setShowFavoritesOnMap}
         appVersion={CURRENT_VERSION}
+        onOpenGeofenceModal={() => setGeofenceVisible(true)}
       />
 
       <RusticSearchModal
@@ -493,6 +496,8 @@ function GeoCatastroApp() {
           }
         }}
       />
+
+      <GeofenceModal visible={geofenceVisible} onClose={() => setGeofenceVisible(false)} />
 
       <CompareParcelsModal
         visible={compareVisible}

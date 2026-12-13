@@ -7,6 +7,7 @@ import {
   Button,
   ConfirmDialog,
   Icon,
+  ListRow,
   ModalSheet,
   SectionHeader,
   SegmentedControl,
@@ -34,6 +35,7 @@ const SettingsModal = ({
   showFavoritesOnMap,
   onToggleFavoritesOnMap,
   appVersion,
+  onOpenGeofenceModal,
 }) => {
   const { themeMode, setThemeMode, colors } = useAppTheme();
   const [dniDraft, setDniDraft] = useState(savedDni || '');
@@ -108,6 +110,21 @@ const SettingsModal = ({
               />
             </View>
           </View>
+
+          {!!onOpenGeofenceModal && (
+            <>
+              <SectionHeader title="ALERTAS" style={styles.section} />
+              <ListRow
+                icon="notification"
+                title="Alertas de finca"
+                subtitle="Aviso al llegar o salir de una parcela guardada (Android)"
+                onPress={() => {
+                  onClose();
+                  onOpenGeofenceModal();
+                }}
+              />
+            </>
+          )}
 
           <SectionHeader title="PRIVACIDAD Y ACCESO" style={styles.section} />
           <View
