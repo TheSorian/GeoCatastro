@@ -25,22 +25,26 @@ const DEFAULT_RADIUS = 150;
  * expo-task-manager: la tarea debe definirse cuando el bundle arranca,
  * aunque la app esté cerrada).
  */
-if (Platform.OS === 'android' && !TaskManager.isTaskDefined(GEOFENCE_TASK)) {
-  TaskManager.defineTask(GEOFENCE_TASK, async ({ data, error }) => {
-    if (error || !data) return;
-    const { eventType, region } = data;
+try {
+  if (Platform.OS === 'android' && !TaskManager.isTaskDefined(GEOFENCE_TASK)) {
+    TaskManager.defineTask(GEOFENCE_TASK, async ({ data, error }) => {
+      if (error || !data) return;
+      const { eventType, region } = data;
 
-    const entering = eventType === Location.GeofencingEventType.Enter;
-    const title = entering ? 'Has llegado a una finca' : 'Has salido de una finca';
-    const body = region?.identifier
-      ? `${entering ? 'Estás en' : 'Acabas de dejar'} ${region.identifier}`
-      : 'Alerta de finca guardada';
+      const entering = eventType === Location.GeofencingEventType.Enter;
+      const title = entering ? 'Has llegado a una finca' : 'Has salido de una finca';
+      const body = region?.identifier
+        ? `${entering ? 'Estás en' : 'Acabas de dejar'} ${region.identifier}`
+        : 'Alerta de finca guardada';
 
-    await Notifications.scheduleNotificationAsync({
-      content: { title, body, data: { geofence: true } },
-      trigger: null, // inmediata
+      await Notifications.scheduleNotificationAsync({
+        content: { title, body, data: { geofence: true } },
+        trigger: null, // inmediata
+      });
     });
-  });
+  }
+} catch (_error) {
+  // Si el módulo nativo no está listo, la app debe arrancar igual.
 }
 
 let AsyncStorageRef = null;

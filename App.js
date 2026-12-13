@@ -17,7 +17,6 @@ import appConfig from './app.json';
 import { cadastreService } from './src/services/cadastre/CadastreService';
 import { notifyIfUpdateAvailable } from './src/utils/versionChecker';
 import { ThemeProvider, useAppTheme } from './src/utils/theme';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastProvider, useToast, Fab, ConfirmDialog } from './src/design';
 
 // Hooks modulares
@@ -44,7 +43,6 @@ import FichaWebViewModal from './src/components/Modals/FichaWebViewModal';
 import { initObservability } from './src/services/observability/sentry';
 import SettingsModal from './src/components/Modals/SettingsModal';
 import RecentParcelsModal from './src/components/Modals/RecentParcelsModal';
-import GeofenceModal from './src/components/Modals/GeofenceModal';
 import OnboardingOverlay from './src/components/Onboarding/OnboardingOverlay';
 import CompareParcelsModal from './src/components/Modals/CompareParcelsModal';
 
@@ -77,6 +75,7 @@ function GeoCatastroApp() {
   const [recentModalVisible, setRecentModalVisible] = useState(false);
   const [compareVisible, setCompareVisible] = useState(false);
   const [geofenceVisible, setGeofenceVisible] = useState(false);
+  const [GeofenceModalComp, setGeofenceModalComp] = useState(null);
   const [compareIds, setCompareIds] = useState([]);
 
   const mapViewerRef = useRef(null);
@@ -187,6 +186,20 @@ function GeoCatastroApp() {
     SplashScreen.hideAsync().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Las alertas de finca arrastran expo-notifications y expo-task-manager.
+  // Se cargan al abrir el ajuste, para que un fallo de ese módulo no tumbe el arranque.
+  const openGeofence = () => {
+    if (!GeofenceModalComp) {
+      try {
+        setGeofenceModalComp(() => require('./src/components/Modals/GeofenceModal').default);
+      } catch (_error) {
+        toast.show('No se han podido cargar las alertas de finca.', 'error');
+        return;
+      }
+    }
+    setGeofenceVisible(true);
+  };
 
   // --- Control de Capas ---
   const handleSelectBaseLayer = (layerKey) => {
@@ -427,7 +440,7 @@ function GeoCatastroApp() {
         showFavoritesOnMap={cadastre.showFavoritesOnMap}
         onToggleFavoritesOnMap={cadastre.setShowFavoritesOnMap}
         appVersion={CURRENT_VERSION}
-        onOpenGeofenceModal={() => setGeofenceVisible(true)}
+        onOpenGeofenceModal={openGeofence}
       />
 
       <RusticSearchModal
@@ -515,7 +528,9 @@ function GeoCatastroApp() {
         }}
       />
 
-      <GeofenceModal visible={geofenceVisible} onClose={() => setGeofenceVisible(false)} />
+      {GeofenceModalComp ? (
+        <GeofenceModalComp visible={geofenceVisible} onClose={() => setGeofenceVisible(false)} />
+      ) : null}
 
       <CompareParcelsModal
         visible={compareVisible}
@@ -555,6 +570,36 @@ function GeoCatastroApp() {
   );
 }
 
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch() {
+    SplashScreen.hideAsync().catch(() => {});
+  }
+
+  render() {
+    if (this.state.error) {
+      const message = this.state.error.stack || this.state.error.message || String(this.state.error);
+      return (
+        <View style={styles.bootError}>
+          <Text style={styles.bootErrorTitle}>GeoCatastro no ha podido arrancar</Text>
+          <Text selectable style={styles.bootErrorBody}>
+            {message}
+          </Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   // Observabilidad opcional: no-op si no hay EXPO_PUBLIC_SENTRY_DSN.
   useEffect(() => {
@@ -562,20 +607,39 @@ export default function App() {
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <ThemeProvider>
-          <ToastProvider>
-            <GeoCatastroApp />
-          </ToastProvider>
-        </ThemeProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <View style={{ flex: 1 }}>
+      <AppErrorBoundary>
+        <SafeAreaProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <GeoCatastroApp />
+            </ToastProvider>
+          </ThemeProvider>
+        </SafeAreaProvider>
+      </AppErrorBoundary>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  bootError: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 24,
+    paddingTop: 64,
+  },
+  bootErrorTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111111',
+    marginBottom: 12,
+  },
+  bootErrorBody: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#333333',
+  },
   mapButtonsStack: {
     position: 'absolute',
     right: 14,

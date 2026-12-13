@@ -1,5 +1,5 @@
-import React, { forwardRef, memo, useImperativeHandle, useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { forwardRef, memo, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { getLeafletHtml } from './mapTemplate';
 
@@ -19,6 +19,8 @@ const MapViewer = forwardRef(
     const webViewRef = useRef(null);
     const isReadyRef = useRef(false);
     const pendingQueueRef = useRef([]);
+    const [mapEpoch, setMapEpoch] = useState(0);
+    const [mapDown, setMapDown] = useState(false);
 
     const source = useMemo(() => ({ html: getLeafletHtml() }), []);
 
@@ -60,14 +62,37 @@ const MapViewer = forwardRef(
       }
     };
 
+    if (mapDown) {
+      return (
+        <View style={[styles.container, styles.mapFallback, style]}>
+          <Text style={styles.mapFallbackText}>El mapa se ha cerrado de forma inesperada.</Text>
+          <Pressable
+            onPress={() => {
+              isReadyRef.current = false;
+              pendingQueueRef.current = [];
+              setMapDown(false);
+              setMapEpoch((epoch) => epoch + 1);
+            }}
+            style={styles.mapFallbackButton}
+          >
+            <Text style={styles.mapFallbackButtonText}>Reintentar</Text>
+          </Pressable>
+        </View>
+      );
+    }
+
     return (
       <View style={[styles.container, style]}>
         <WebView
+          key={mapEpoch}
           ref={webViewRef}
           originWhitelist={['*']}
           source={source}
           style={styles.webView}
           onMessage={handleMessage}
+          onRenderProcessGone={() => {
+            setMapDown(true);
+          }}
           javaScriptEnabled={true}
           domStorageEnabled={true}
           mixedContentMode="always"
@@ -89,6 +114,28 @@ const styles = StyleSheet.create({
   webView: {
     flex: 1,
     backgroundColor: '#e5e3df',
+  },
+  mapFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: '#f5f5f5',
+  },
+  mapFallbackText: {
+    fontSize: 15,
+    color: '#111111',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  mapFallbackButton: {
+    backgroundColor: '#0066cc',
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+  },
+  mapFallbackButtonText: {
+    color: '#ffffff',
+    fontWeight: '700',
   },
 });
 
