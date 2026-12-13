@@ -43,6 +43,7 @@ import FichaWebViewModal from './src/components/Modals/FichaWebViewModal';
 import { initObservability } from './src/services/observability/sentry';
 import SettingsModal from './src/components/Modals/SettingsModal';
 import RecentParcelsModal from './src/components/Modals/RecentParcelsModal';
+import GeofenceModal from './src/components/Modals/GeofenceModal';
 import OnboardingOverlay from './src/components/Onboarding/OnboardingOverlay';
 import CompareParcelsModal from './src/components/Modals/CompareParcelsModal';
 
@@ -75,7 +76,6 @@ function GeoCatastroApp() {
   const [recentModalVisible, setRecentModalVisible] = useState(false);
   const [compareVisible, setCompareVisible] = useState(false);
   const [geofenceVisible, setGeofenceVisible] = useState(false);
-  const [GeofenceModalComp, setGeofenceModalComp] = useState(null);
   const [compareIds, setCompareIds] = useState([]);
 
   const mapViewerRef = useRef(null);
@@ -186,20 +186,6 @@ function GeoCatastroApp() {
     SplashScreen.hideAsync().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Las alertas de finca arrastran expo-notifications y expo-task-manager.
-  // Se cargan al abrir el ajuste, para que un fallo de ese módulo no tumbe el arranque.
-  const openGeofence = () => {
-    if (!GeofenceModalComp) {
-      try {
-        setGeofenceModalComp(() => require('./src/components/Modals/GeofenceModal').default);
-      } catch (_error) {
-        toast.show('No se han podido cargar las alertas de finca.', 'error');
-        return;
-      }
-    }
-    setGeofenceVisible(true);
-  };
 
   // --- Control de Capas ---
   const handleSelectBaseLayer = (layerKey) => {
@@ -440,7 +426,7 @@ function GeoCatastroApp() {
         showFavoritesOnMap={cadastre.showFavoritesOnMap}
         onToggleFavoritesOnMap={cadastre.setShowFavoritesOnMap}
         appVersion={CURRENT_VERSION}
-        onOpenGeofenceModal={openGeofence}
+        onOpenGeofenceModal={() => setGeofenceVisible(true)}
       />
 
       <RusticSearchModal
@@ -528,9 +514,7 @@ function GeoCatastroApp() {
         }}
       />
 
-      {GeofenceModalComp ? (
-        <GeofenceModalComp visible={geofenceVisible} onClose={() => setGeofenceVisible(false)} />
-      ) : null}
+      <GeofenceModal visible={geofenceVisible} onClose={() => setGeofenceVisible(false)} />
 
       <CompareParcelsModal
         visible={compareVisible}
