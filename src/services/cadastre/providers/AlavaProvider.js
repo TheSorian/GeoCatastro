@@ -1,8 +1,8 @@
 import * as WebBrowser from 'expo-web-browser';
 import { File, Paths } from 'expo-file-system';
-import { Alert } from 'react-native';
 import { arrayBufferToBase64 } from '../../../utils/base64';
 import { getAlavaHighlightInjectedJs } from '../injectedScripts';
+import { notify } from '../../../design/notify';
 
 /**
  * Extrae municipio, polígono, parcela y edificio de cualquier referencia de Álava.
@@ -513,7 +513,7 @@ export class AlavaProvider {
         'https://catastroalava.tracasa.es/ref_catastral/edificios.aspx'
       );
     } catch (e) {
-      Alert.alert('Error', 'No se pudo abrir la ficha oficial de Álava.');
+      notify('No se pudo abrir la ficha oficial de Álava.', 'error', { title: 'Error' });
     }
   }
 

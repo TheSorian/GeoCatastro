@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { getFavorites, saveFavoritesList } from './favoritesStorage';
 import { getSavedMeasurements, saveMeasurementsList } from './measurementsStorage';
 import { photoToBase64Async, restoreBase64PhotoAsync } from './photoStorage';
+import { notify } from '../../design/notify';
 
 /**
  * Exporta una copia de seguridad UNIFICADA de toda la app (Favoritos + Mediciones)
@@ -85,7 +86,7 @@ export const exportUnifiedBackup = async ({ includePhotos = true } = {}) => {
         skippedPhotosCount,
       };
     } else {
-      Alert.alert('Exportado', `Copia guardada en el dispositivo: ${fileName}`);
+      notify(`Copia guardada en el dispositivo: ${fileName}`, 'success', { title: 'Exportado' });
       return {
         success: true,
         countFavorites: serializedFavorites.length,
@@ -94,9 +95,12 @@ export const exportUnifiedBackup = async ({ includePhotos = true } = {}) => {
       };
     }
   } catch (error) {
-    Alert.alert(
-      'Error',
-      'No se pudo generar la copia de seguridad: ' + (error.message || error.toString())
+    notify(
+      'No se pudo generar la copia de seguridad: ' + (error.message || error.toString()),
+      'error',
+      {
+        title: 'Error',
+      }
     );
     return { success: false, error };
   }
@@ -125,10 +129,9 @@ export const restoreUnifiedBackup = async () => {
     try {
       backupData = JSON.parse(jsonStr);
     } catch (e) {
-      Alert.alert(
-        'Archivo no válido',
-        'El archivo seleccionado no contiene un formato JSON válido.'
-      );
+      notify('El archivo seleccionado no contiene un formato JSON válido.', 'error', {
+        title: 'Archivo no válido',
+      });
       return { success: false };
     }
 
@@ -140,10 +143,9 @@ export const restoreUnifiedBackup = async () => {
       (Array.isArray(backupData?.measurements) ? backupData.measurements : []);
 
     if (favsToRestore.length === 0 && measToRestore.length === 0) {
-      Alert.alert(
-        'Copia vacía o incompatible',
-        'No se encontraron fincas favoritas ni mediciones en el archivo.'
-      );
+      notify('No se encontraron fincas favoritas ni mediciones en el archivo.', 'warning', {
+        title: 'Copia vacía o incompatible',
+      });
       return { success: false };
     }
 
@@ -215,9 +217,12 @@ export const restoreUnifiedBackup = async () => {
       totalMeasurementsNow: measMap.size,
     };
   } catch (error) {
-    Alert.alert(
-      'Error',
-      'Fallo al restaurar la copia de seguridad: ' + (error.message || error.toString())
+    notify(
+      'Fallo al restaurar la copia de seguridad: ' + (error.message || error.toString()),
+      'error',
+      {
+        title: 'Error',
+      }
     );
     return { success: false, error };
   }

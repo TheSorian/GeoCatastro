@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, View, Text, ScrollView, TextInput, Switch } from 'react-native';
 import { useAppTheme } from '../../utils/theme';
-import { checkAppUpdate } from '../../utils/versionChecker';
+import { checkUpdatesWithToast, openUpdateDownload } from '../../utils/versionChecker';
 import {
   Badge,
   Button,
@@ -54,10 +54,13 @@ const SettingsModal = ({
     onSaveDni?.(clean);
   }, [dniDraft, onSaveDni]);
 
+  const [updateAvailable, setUpdateAvailable] = useState(null);
+
   const checkUpdates = useCallback(async () => {
     setChecking(true);
     try {
-      await checkAppUpdate(appVersion, true);
+      const result = await checkUpdatesWithToast(appVersion);
+      if (result.status === 'update') setUpdateAvailable(result);
     } finally {
       setChecking(false);
     }
@@ -210,6 +213,20 @@ const SettingsModal = ({
           </View>
         </ScrollView>
       </ModalSheet>
+
+      <ConfirmDialog
+        visible={!!updateAvailable}
+        title="Nueva versión disponible"
+        message={`Existe la versión ${updateAvailable?.latestTag || ''} de GeoCatastro. ¿Quieres descargarla ahora?`}
+        confirmLabel="Descargar"
+        icon="update"
+        onCancel={() => setUpdateAvailable(null)}
+        onConfirm={() => {
+          const target = updateAvailable;
+          setUpdateAvailable(null);
+          openUpdateDownload(target);
+        }}
+      />
 
       <ConfirmDialog
         visible={confirmClear}

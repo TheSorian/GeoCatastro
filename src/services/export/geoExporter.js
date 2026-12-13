@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { getUtmZone, latLonToUtm, normalizePoint, utmToLatLon } from '../../utils/coordinates';
 import { generateKmlString } from './kmlExporter';
 import { computeMeasurementStats, parseKmlString } from './kmlImporter';
+import { notify } from '../../design/notify';
 
 function escapeXml(unsafe) {
   return String(unsafe || '')
@@ -164,7 +165,7 @@ export function generateInspireGmlString(measurement, { srs = 'EPSG:25830', refC
 export async function exportMeasurementToFormat(measurement, format = 'kml') {
   try {
     if (!measurement?.points || measurement.points.length === 0) {
-      Alert.alert('Aviso', 'No hay puntos en la medición para exportar.');
+      notify('No hay puntos en la medición para exportar.', 'warning', { title: 'Aviso' });
       return false;
     }
 
@@ -208,12 +209,14 @@ export async function exportMeasurementToFormat(measurement, format = 'kml') {
       });
       return true;
     } else {
-      Alert.alert('Exportado', `Archivo guardado: ${fileName}`);
+      notify(`Archivo guardado: ${fileName}`, 'success', { title: 'Exportado' });
       return true;
     }
   } catch (error) {
     console.error('Error exportando archivo geográfico:', error);
-    Alert.alert('Error', 'No se pudo exportar el archivo: ' + (error.message || error.toString()));
+    notify('No se pudo exportar el archivo: ' + (error.message || error.toString()), 'error', {
+      title: 'Error',
+    });
     return false;
   }
 }
@@ -455,14 +458,14 @@ export async function importGeoFile() {
     }
 
     if (!parsed.success) {
-      Alert.alert('Error al importar archivo', parsed.error);
+      notify(parsed.error, 'error', { title: 'Error al importar archivo' });
       return null;
     }
 
     return parsed;
   } catch (error) {
     console.error('Error importando archivo geográfico:', error);
-    Alert.alert('Error al importar archivo', error.message || error.toString());
+    notify(error.message || error.toString(), 'error', { title: 'Error al importar archivo' });
     return null;
   }
 }

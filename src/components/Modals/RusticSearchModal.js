@@ -1,20 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  StyleSheet,
-  View,
-  Text,
-  Modal,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { StyleSheet, View, Text, TextInput, ScrollView } from 'react-native';
 import { cadastreService } from '../../services/cadastre/CadastreService';
 import { useAppTheme } from '../../utils/theme';
+import { Button, ListRow, ModalSheet, useToast } from '../../design';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../../design/tokens';
 
+/**
+ * Búsqueda rústica por provincia + municipio + polígono + parcela.
+ * Migrada a ModalSheet con validación por toast y errores no bloqueantes.
+ */
 const RusticSearchModal = ({ visible, onClose, onSelectParcel, selectedRegion = 'ES' }) => {
   const { colors } = useAppTheme();
+  const toast = useToast();
   const [provincia, setProvincia] = useState('');
   const [municipio, setMunicipio] = useState('');
   const [poligono, setPoligono] = useState('');
@@ -40,14 +37,14 @@ const RusticSearchModal = ({ visible, onClose, onSelectParcel, selectedRegion = 
     }
   }, [visible, selectedRegion]);
 
-  // Debounce al escribir provincia + limpieza al desmontar
+  // Debounce al escribir provincia
   useEffect(() => {
     if (muniTimerRef.current) clearTimeout(muniTimerRef.current);
 
     const trimmed = provincia.trim();
     if (trimmed.length < 3) {
       setMunicipalitiesList([]);
-      return;
+      return undefined;
     }
 
     muniTimerRef.current = setTimeout(() => {
@@ -100,10 +97,9 @@ const RusticSearchModal = ({ visible, onClose, onSelectParcel, selectedRegion = 
 
   const handleSearch = async () => {
     if (!provincia.trim() || !municipio.trim() || !poligono.trim() || !parcela.trim()) {
-      Alert.alert(
-        'Campos incompletos',
-        'Por favor rellena Provincia, Municipio, Polígono y Parcela.'
-      );
+      toast.show('Rellena provincia, municipio, polígono y parcela.', 'warning', {
+        title: 'Faltan datos',
+      });
       return;
     }
 
@@ -129,273 +125,152 @@ const RusticSearchModal = ({ visible, onClose, onSelectParcel, selectedRegion = 
           address: result.address,
         });
       } else {
-        Alert.alert(
-          'Finca no encontrada',
-          `No se encontró ninguna parcela rústica con Polígono ${poligono} y Parcela ${parcela} en ${municipio} (${provincia}). Comprueba que los datos coincidan exactamente con la sede catastral.`
+        toast.show(
+          `No hay ninguna parcela con polígono ${poligono} y parcela ${parcela} en ${municipio}. Comprueba que coincide con la sede catastral.`,
+          'warning',
+          { title: 'Finca no encontrada' }
         );
       }
     } catch (e) {
-      Alert.alert('Error', 'Fallo al consultar la sede catastral: ' + (e.message || e.toString()));
+      toast.show(`Fallo al consultar la sede catastral: ${e.message || e.toString()}`, 'error', {
+        title: 'Error',
+      });
     } finally {
       setLoading(false);
     }
   };
 
+  const inputStyle = [
+    styles.input,
+    { borderColor: colors.borderStrong, backgroundColor: colors.inputBg, color: colors.text },
+  ];
+
+  const renderDropdown = (items, onSelect) => (
+    <View
+      style={[styles.dropdown, { backgroundColor: colors.surface, borderColor: colors.border }]}
+    >
+      {items.slice(0, 5).map((item, idx) => (
+        <ListRow
+          key={`${item.name}-${idx}`}
+          title={item.name}
+          onPress={() => onSelect(item)}
+          icon="pin"
+        />
+      ))}
+    </View>
+  );
+
   return (
-    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
-        <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.primary }]}>Búsqueda rústica</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>×</Text>
-            </TouchableOpacity>
+    <ModalSheet
+      visible={visible}
+      onClose={onClose}
+      title="Búsqueda rústica"
+      subtitle="Provincia, municipio, polígono y parcela"
+      icon="parcelRustic"
+      heightRatio={0.86}
+      footer={
+        <View style={styles.footer}>
+          <Button
+            title="Cancelar"
+            variant="secondary"
+            onPress={onClose}
+            disabled={loading}
+            style={styles.flex}
+          />
+          <Button
+            title="Buscar finca"
+            icon="search"
+            onPress={handleSearch}
+            loading={loading}
+            style={styles.flex2}
+          />
+        </View>
+      }
+      testID="rustic-search-modal"
+    >
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>PROVINCIA</Text>
+        <TextInput
+          style={inputStyle}
+          placeholder="Soria, Madrid, Toledo…"
+          placeholderTextColor={colors.textMuted}
+          value={provincia}
+          onChangeText={handleProvinciaChange}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          accessibilityLabel="Provincia"
+        />
+        {showProvList && renderDropdown(filteredProvinces, selectProvinceItem)}
+
+        <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>MUNICIPIO</Text>
+        <TextInput
+          style={inputStyle}
+          placeholder="Cidones, Colmenar Viejo…"
+          placeholderTextColor={colors.textMuted}
+          value={municipio}
+          onChangeText={handleMunicipioChange}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          accessibilityLabel="Municipio"
+        />
+        {showMuniList && renderDropdown(filteredMunicipalities, selectMunicipalityItem)}
+
+        <View style={styles.twoCols}>
+          <View style={styles.flex}>
+            <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>
+              POLÍGONO
+            </Text>
+            <TextInput
+              style={inputStyle}
+              placeholder="23"
+              placeholderTextColor={colors.textMuted}
+              value={poligono}
+              onChangeText={setPoligono}
+              keyboardType="numeric"
+              accessibilityLabel="Polígono"
+            />
           </View>
-
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Localiza fincas rústicas mediante sus datos oficiales de polígono y parcela.
-          </Text>
-
-          <ScrollView style={styles.formScroll} keyboardShouldPersistTaps="handled">
-            <Text style={[styles.fieldLabel, { color: colors.text }]}>Provincia</Text>
+          <View style={styles.flex}>
+            <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>
+              PARCELA
+            </Text>
             <TextInput
-              style={[
-                styles.input,
-                {
-                  borderColor: colors.borderStrong,
-                  backgroundColor: colors.inputBg,
-                  color: colors.text,
-                },
-              ]}
-              placeholder="Ej: SORIA, MADRID, TOLEDO..."
+              style={inputStyle}
+              placeholder="5051"
               placeholderTextColor={colors.textMuted}
-              value={provincia}
-              onChangeText={handleProvinciaChange}
-              autoCapitalize="characters"
+              value={parcela}
+              onChangeText={setParcela}
+              keyboardType="numeric"
+              accessibilityLabel="Parcela"
             />
-
-            {showProvList && (
-              <View
-                style={[
-                  styles.dropdownList,
-                  { backgroundColor: colors.surface, borderColor: colors.primary },
-                ]}
-              >
-                {filteredProvinces.slice(0, 6).map((p, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
-                    onPress={() => selectProvinceItem(p)}
-                  >
-                    <Text style={[styles.dropdownItemText, { color: colors.text }]}>{p.name}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            <Text style={[styles.fieldLabel, { color: colors.text }]}>Municipio</Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  borderColor: colors.borderStrong,
-                  backgroundColor: colors.inputBg,
-                  color: colors.text,
-                },
-              ]}
-              placeholder="Ej: CIDONES, COLMENAR VIEJO..."
-              placeholderTextColor={colors.textMuted}
-              value={municipio}
-              onChangeText={handleMunicipioChange}
-              autoCapitalize="characters"
-            />
-
-            {showMuniList && (
-              <View
-                style={[
-                  styles.dropdownList,
-                  { backgroundColor: colors.surface, borderColor: colors.primary },
-                ]}
-              >
-                {filteredMunicipalities.slice(0, 6).map((m, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    style={[styles.dropdownItem, { borderBottomColor: colors.border }]}
-                    onPress={() => selectMunicipalityItem(m)}
-                  >
-                    <Text style={[styles.dropdownItemText, { color: colors.text }]}>{m.name}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            <View style={styles.rowTwoCols}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.fieldLabel, { color: colors.text }]}>Polígono</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      borderColor: colors.borderStrong,
-                      backgroundColor: colors.inputBg,
-                      color: colors.text,
-                    },
-                  ]}
-                  placeholder="Ej: 23"
-                  placeholderTextColor={colors.textMuted}
-                  value={poligono}
-                  onChangeText={setPoligono}
-                  keyboardType="numeric"
-                />
-              </View>
-
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.fieldLabel, { color: colors.text }]}>Parcela</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      borderColor: colors.borderStrong,
-                      backgroundColor: colors.inputBg,
-                      color: colors.text,
-                    },
-                  ]}
-                  placeholder="Ej: 5051"
-                  placeholderTextColor={colors.textMuted}
-                  value={parcela}
-                  onChangeText={setParcela}
-                  keyboardType="numeric"
-                />
-              </View>
-            </View>
-          </ScrollView>
-
-          <View style={styles.actionsRow}>
-            <TouchableOpacity
-              style={[styles.btnCancel, { backgroundColor: colors.surfaceAlt }]}
-              onPress={onClose}
-              disabled={loading}
-            >
-              <Text style={[styles.btnCancelText, { color: colors.textSecondary }]}>Cancelar</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.btnSearch, { backgroundColor: colors.primary }]}
-              onPress={handleSearch}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color={colors.primaryText} />
-              ) : (
-                <Text style={[styles.btnSearchText, { color: colors.primaryText }]}>
-                  Buscar Finca
-                </Text>
-              )}
-            </TouchableOpacity>
           </View>
         </View>
-      </View>
-    </Modal>
+      </ScrollView>
+    </ModalSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    borderRadius: 16,
-    width: '100%',
-    maxWidth: 420,
-    padding: 20,
-    elevation: 10,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  closeBtnText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  subtitle: {
-    fontSize: 12,
-    marginBottom: 16,
-    lineHeight: 16,
-  },
-  formScroll: {
-    maxHeight: 360,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 4,
-    marginTop: 8,
-  },
+  scroll: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.lg },
+  label: { marginTop: SPACING.md, marginBottom: SPACING.xs },
   input: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 13,
+    minHeight: 46,
+    borderRadius: RADIUS.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    fontSize: 15,
   },
-  rowTwoCols: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 4,
+  dropdown: {
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginTop: SPACING.xs,
+    overflow: 'hidden',
   },
-  dropdownList: {
-    borderWidth: 1,
-    borderRadius: 6,
-    marginTop: 2,
-    maxHeight: 160,
-    elevation: 4,
-  },
-  dropdownItem: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderBottomWidth: 1,
-  },
-  dropdownItemText: {
-    fontSize: 13,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 18,
-  },
-  btnCancel: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  btnCancelText: {
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
-  btnSearch: {
-    flex: 2,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  btnSearchText: {
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
+  twoCols: { flexDirection: 'row', gap: SPACING.md },
+  flex: { flex: 1 },
+  footer: { flexDirection: 'row', gap: SPACING.sm, paddingBottom: SPACING.md },
+  flex2: { flex: 1.5 },
 });
 
 export default RusticSearchModal;

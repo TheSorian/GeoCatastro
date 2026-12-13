@@ -1,7 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert } from 'react-native';
 import { getCachedList, setCachedList } from '../../storage/cadastreCache';
+import { notify } from '../../../design/notify';
 
 /**
  * Normaliza el coeficiente de participación que devuelve el Catastro (cpt)
@@ -315,7 +315,7 @@ export class StateProvider {
         showTitle: true,
       });
     } catch (err) {
-      Alert.alert('Error', 'No se pudo abrir la Ficha del Catastro.');
+      notify('No se pudo abrir la Ficha del Catastro.', 'error', { title: 'Error' });
     }
   }
 

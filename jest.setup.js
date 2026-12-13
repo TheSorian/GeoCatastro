@@ -1,4 +1,4 @@
-/* eslint-env jest */
+/* global jest */
 global.__DEV__ = true;
 
 // AsyncStorage 2.x lanza si no encuentra el módulo nativo. En Jest no

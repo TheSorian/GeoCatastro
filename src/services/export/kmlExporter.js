@@ -3,6 +3,7 @@ import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 import { formatArea, formatDistance } from '../../utils/formatters';
 import { normalizePoint } from '../../utils/coordinates';
+import { notify } from '../../design/notify';
 
 /**
  * Genera el contenido XML de un archivo KML 2.2 a partir de una medición o polígono.
@@ -107,7 +108,7 @@ export const generateKmlString = (measurement) => {
 export const exportMeasurementToKml = async (measurement) => {
   try {
     if (!measurement?.points || measurement.points.length === 0) {
-      Alert.alert('Aviso', 'No hay puntos en la medición para exportar.');
+      notify('No hay puntos en la medición para exportar.', 'warning', { title: 'Aviso' });
       return false;
     }
 
@@ -127,18 +128,16 @@ export const exportMeasurementToKml = async (measurement) => {
       });
       return true;
     } else {
-      Alert.alert(
-        'Error',
-        'La función de compartir archivos no está disponible en este dispositivo.'
-      );
+      notify('La función de compartir archivos no está disponible en este dispositivo.', 'error', {
+        title: 'Error',
+      });
       return false;
     }
   } catch (error) {
     console.error('Error exportando KML:', error);
-    Alert.alert(
-      'Error',
-      'No se pudo generar el archivo KML: ' + (error.message || error.toString())
-    );
+    notify('No se pudo generar el archivo KML: ' + (error.message || error.toString()), 'error', {
+      title: 'Error',
+    });
     return false;
   }
 };

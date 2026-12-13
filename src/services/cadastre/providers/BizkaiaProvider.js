@@ -1,6 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
-import { Alert } from 'react-native';
 import { getBizkaiaInjectedJs } from '../injectedScripts';
+import { notify } from '../../../design/notify';
 
 /**
  * Proveedor para el Catastro Foral de Bizkaia (Vizcaya).
@@ -618,7 +618,7 @@ export class BizkaiaProvider {
         showTitle: true,
       });
     } catch (e) {
-      Alert.alert('Error', 'No se pudo abrir la Ficha Catastral de Bizkaia.');
+      notify('No se pudo abrir la Ficha Catastral de Bizkaia.', 'error', { title: 'Error' });
     }
   }
 

@@ -19,3 +19,5 @@ export { default as ConfirmDialog } from './components/ConfirmDialog';
 export { default as Fab } from './components/Fab';
 export * from './tokens';
 export * from './icons';
+
+export { notify, registerNotifier, isNotifierReady } from './notify';

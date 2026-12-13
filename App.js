@@ -15,10 +15,10 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import appConfig from './app.json';
 import { cadastreService } from './src/services/cadastre/CadastreService';
-import { checkAppUpdate } from './src/utils/versionChecker';
+import { notifyIfUpdateAvailable } from './src/utils/versionChecker';
 import { ThemeProvider, useAppTheme } from './src/utils/theme';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { ToastProvider, useToast, Fab } from './src/design';
+import { ToastProvider, useToast, Fab, ConfirmDialog } from './src/design';
 
 // Hooks modulares
 import { useCadastreSearch } from './src/hooks/useCadastreSearch';
@@ -182,7 +182,7 @@ function GeoCatastroApp() {
   const CURRENT_VERSION = appConfig.expo.version;
 
   useEffect(() => {
-    checkAppUpdate(CURRENT_VERSION);
+    notifyIfUpdateAvailable(CURRENT_VERSION);
     liveLoc.initUserLocation();
     SplashScreen.hideAsync().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -255,6 +255,20 @@ function GeoCatastroApp() {
 
       {/* Onboarding de primera vez (una sola, se puede saltar) */}
       <OnboardingOverlay />
+
+      {/* Confirmación de guardar una medición importada (sustituye a Alert) */}
+      <ConfirmDialog
+        visible={!!measurement.pendingImportedMeasurement}
+        title="Archivo importado"
+        message={`Se ha cargado «${measurement.pendingImportedMeasurement?.name || ''}» con ${
+          measurement.pendingImportedMeasurement?.points?.length || 0
+        } vértices. ¿Quieres guardarla en tus mediciones?`}
+        confirmLabel="Guardar"
+        cancelLabel="Solo ver en mapa"
+        icon="import"
+        onConfirm={measurement.confirmSaveImportedMeasurement}
+        onCancel={measurement.dismissImportedMeasurement}
+      />
 
       {/* 1. Barra Superior: Buscador O Panel de Medición */}
       {!measurement.measureMode ? (

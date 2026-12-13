@@ -13,6 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { useAppTheme } from '../../utils/theme';
 import { ELEVATION, RADIUS, SPACING, TYPOGRAPHY } from '../tokens';
 import Icon from './Icon';
+import { registerNotifier } from '../notify';
 
 /**
  * Toast no bloqueante con variantes info / success / warning / error.
@@ -67,6 +68,9 @@ export function ToastProvider({ children }) {
   );
 
   useEffect(() => () => timerRef.current && clearTimeout(timerRef.current), []);
+
+  // Puente para servicios y utilidades sin acceso a hooks (notify()).
+  useEffect(() => registerNotifier(show), [show]);
 
   const value = useMemo(() => ({ show, hide }), [show, hide]);
 

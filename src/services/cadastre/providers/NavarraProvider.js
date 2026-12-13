@@ -1,8 +1,8 @@
 import * as WebBrowser from 'expo-web-browser';
 import { File, Paths } from 'expo-file-system';
-import { Alert } from 'react-native';
 import { arrayBufferToBase64 } from '../../../utils/base64';
 import { getNavarraHighlightInjectedJs } from '../injectedScripts';
+import { notify } from '../../../design/notify';
 
 export class NavarraProvider {
   async _queryIDENAWFS(layer, cqlFilter, signal) {
@@ -608,7 +608,7 @@ export class NavarraProvider {
         showTitle: true,
       });
     } catch (err) {
-      Alert.alert('Error', 'No se pudo abrir la Ficha del Catastro de Navarra.');
+      notify('No se pudo abrir la Ficha del Catastro de Navarra.', 'error', { title: 'Error' });
     }
   }
 

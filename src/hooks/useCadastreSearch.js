@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard } from 'react-native';
+import { Keyboard } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { addVisitedParcel } from '../services/storage/visitedParcelsStorage';
+import { notify } from '../design/notify';
 import { cadastreService } from '../services/cadastre/CadastreService';
 import { getFavorites, saveFavorite } from '../services/storage/favoritesStorage';
 
@@ -269,7 +270,7 @@ export function useCadastreSearch({
         }
       } catch (err) {
         if (err?.name === 'AbortError') return;
-        Alert.alert('Error', 'No se pudo conectar con el Catastro.');
+        notify('No se pudo conectar con el Catastro.', 'error', { title: 'Error' });
       } finally {
         if (!signal.aborted) {
           setLoading(false);
@@ -387,13 +388,12 @@ export function useCadastreSearch({
             });
             await fetchFullParcelDetails(item.rc, result.lat, result.lon, selectedRegion);
           } else {
-            Alert.alert(
-              'No encontrada',
-              'No se encontraron coordenadas para esa Referencia Catastral.'
-            );
+            notify('No se encontraron coordenadas para esa Referencia Catastral.', 'warning', {
+              title: 'No encontrada',
+            });
           }
         } catch (err) {
-          Alert.alert('Error', 'Fallo al consultar el Catastro.');
+          notify('Fallo al consultar el Catastro.', 'error', { title: 'Error' });
         } finally {
           setLoading(false);
         }
@@ -514,9 +514,11 @@ export function useCadastreSearch({
       try {
         await saveFavorite(parcel, customName, notes, photos);
         await refreshFavorites();
-        Alert.alert('Favorito Guardado', `"${customName}" se ha guardado en tus favoritos.`);
+        notify(`"${customName}" se ha guardado en tus favoritos.`, 'success', {
+          title: 'Favorito guardado',
+        });
       } catch (e) {
-        Alert.alert('Error', 'No se pudo guardar el favorito.');
+        notify('No se pudo guardar el favorito.', 'error', { title: 'Error' });
       }
     },
     [refreshFavorites]

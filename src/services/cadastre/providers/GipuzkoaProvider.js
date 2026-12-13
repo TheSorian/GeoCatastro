@@ -1,7 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
-import { Alert } from 'react-native';
 import { latLonToUtm, utmToLatLon } from '../../../utils/coordinates';
 import { getGipuzkoaInjectedJs } from '../injectedScripts';
+import { notify } from '../../../design/notify';
 
 /**
  * Proveedor para el Catastro Foral de Gipuzkoa (Guipúzcoa).
@@ -486,7 +486,7 @@ export class GipuzkoaProvider {
         showTitle: true,
       });
     } catch (e) {
-      Alert.alert('Error', 'No se pudo abrir la Ficha de Gipuzkoa.');
+      notify('No se pudo abrir la Ficha de Gipuzkoa.', 'error', { title: 'Error' });
     }
   }
 
