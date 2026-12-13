@@ -254,3 +254,43 @@ Panel inferior rediseñado: métricas grandes legibles en campo (área, perímet
 - Búsqueda por voz.
 - Widget de Android.
 - iOS build en CI, TypeScript total de una sola vez, euskera (fuera de alcance salvo petición).
+
+---
+
+## 8. Estado de ejecución (registro)
+
+Implementado en la rama `arena/13cd9965-geocatastro`, en commits por fase:
+
+| Fase | Estado | Qué se hizo |
+|---|---|---|
+| 1 — Fundación visual | ✅ | `src/design/` con tokens, iconos semánticos y 15 componentes. Migradas SearchBar, ficha de parcela, capas, ajustes, favoritos, medición y 4 modales más. Cero emojis de UI (solo queda el HTML inyectado del portal). |
+| 2 — Rediseño de pantallas | ✅ | Buscador M3, `ModalSheet` unificado, `Toast`+`ConfirmDialog` en lugar de `Alert.alert` (0 restantes), Fabs, estados vacíos, hápticos y accesibilidad base. |
+| 3.1 — Caché de mapa | ⚠️ Parcial | `cacheEnabled`+`cacheMode` en el WebView. Es *best-effort* por diseño: no promete mapa offline. |
+| 3.2 — Historial de parcelas | ✅ | `visitedParcelsStorage` (25 entradas, dedup) + `RecentParcelsModal` desde el buscador, con marca de favorito. |
+| 3.3 — Comparador | ✅ | `CompareParcelsModal` desde favoritos: referencia, dirección, superficie, uso, tipo y distancia entre centros. |
+| 3.4.2 — Datos oficiales | ✅ | `ant`, `cpt` y `lcons` ya se parsean y se muestran en la ficha. |
+| 3.4.1 — Dosier de finca | ✅ | `parcelDossier`: ficha oficial re-descargada + notas + fotos + mediciones, compartido con `expo-sharing`, con aviso de que no es certificación. |
+| 3.4.3 — PDF de apoyo | ⏸️ No hecho | Aplazado a propósito hasta ver uso real del dosier, como marca el plan. |
+| 3.5 — Geocercas | ✅ (solo Android) | `expo-location`+`expo-task-manager`+`expo-notifications`, modal con radio e interruptor, permisos en `app.json`. |
+| 3.6 — Onboarding | ✅ | Tres tarjetas, una sola vez, se puede saltar. |
+| 4.1 — TypeScript | 🟡 Base | `tsconfig` con `allowJs` y `tsc --noEmit` en verde. Renombrar archivos queda pendiente. |
+| 4.2 — Tests | ✅ | De 4 a 10 suites y de 21 a 71 tests, con componentes, pantallas, dosier, geocercas y scrubbing. |
+| 4.3 — Lint y formato | ✅ | ESLint 9 + Prettier, 0 errores, reglas propias (Alert, emojis). |
+| 4.4 — Sentry | ✅ (opcional) | `EXPO_PUBLIC_SENTRY_DSN`; sin DSN no hace nada. Scrubbing de RC, DNI y coordenadas con tests. |
+| 4.5 — CI | ✅ | `.github/workflows/ci.yml` con lint, formato, tipos y tests; el APK sigue en su workflow. |
+| 4.6 — Dependencias | ✅ | AsyncStorage 2.2.0 y webview 13.16.1, las de SDK 57. Verificado que `cacheMode` existe en 13.16.1. |
+
+### Pendiente de validar en un dispositivo real
+
+Estas tres cosas dependen de comportamiento nativo y **no se pueden comprobar en este entorno**:
+
+1. **Caché de mapa sin conexión** (3.1): abrir una zona, cerrar la app, activar modo avión y reabrir.
+2. **Geocercas** (3.5): requiere rebuild del APK (nuevos permisos). En Expo Go no funciona.
+3. **Dosier con ficha oficial** (3.4.1): probar en Álava/Navarra, que son las regiones con PDF directo.
+
+### Decisiones tomadas durante la implementación
+
+- **Notificador global** (`src/design/notify.js`) para que servicios sin hooks no usen `Alert`. Era la única forma de eliminar los 49 avisos nativos sin duplicar lógica.
+- **`versionChecker` devuelve resultados** en lugar de abrir diálogos; la pantalla decide cómo mostrarlos. Permite que el aviso del arranque sea discreto.
+- **Reglas del React Compiler en aviso**: `eslint-config-expo` 57 activa reglas nuevas (`react-hooks/refs`, `set-state-in-effect`…) que marcan patrones heredados correctos en RN clásico. Quedan como warning para no bloquear el CI; se resolverán al migrar a TypeScript.
+- **Sentry importado dinámicamente**: si el paquete no está instalado y no hay DSN, la app arranca igual.
