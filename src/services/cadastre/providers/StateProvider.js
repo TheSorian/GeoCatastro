@@ -3,6 +3,17 @@ import * as WebBrowser from 'expo-web-browser';
 import { Alert } from 'react-native';
 import { getCachedList, setCachedList } from '../../storage/cadastreCache';
 
+/**
+ * Normaliza el coeficiente de participación que devuelve el Catastro (cpt)
+ * a un porcentaje legible. Suele venir como entero de 4 dígitos (p. ej. 3333).
+ */
+function formatCoeficiente(raw) {
+  const value = Number(String(raw).replace(',', '.').trim());
+  if (!Number.isFinite(value) || value <= 0) return '';
+  const pct = value > 100 ? value / 100 : value;
+  return `${pct.toFixed(2).replace('.', ',')} %`;
+}
+
 export class StateProvider {
   /**
    * Obtiene los detalles completos de la parcela/inmuebles (Consulta_DNPRC).
@@ -25,6 +36,9 @@ export class StateProvider {
     let superficie = '';
     let uso = '';
     let isRustic = false;
+    let antiguedad = '';
+    let coeficiente = '';
+    const unidadesConstructivas = [];
 
     // 1. Caso Edificio con varios inmuebles / división horizontal (<lrcdnp>)
     if (dnp?.lrcdnp?.rcdnp) {
@@ -44,6 +58,8 @@ export class StateProvider {
           munCode = itemMun;
           if (debiObj?.sfc) superficie = `${debiObj.sfc} m²`;
           if (debiObj?.luso) uso = String(debiObj.luso).trim();
+          if (debiObj?.ant) antiguedad = String(debiObj.ant).trim();
+          if (debiObj?.cpt) coeficiente = formatCoeficiente(debiObj.cpt);
           if (item?.cn === 'RU' || dtObj?.locs?.lors) isRustic = true;
         }
 
@@ -93,6 +109,8 @@ export class StateProvider {
           interior: interiorDesc,
           superficie: itemSup,
           uso: itemUso,
+          antiguedad: debiObj?.ant ? String(debiObj.ant).trim() : '',
+          coeficiente: debiObj?.cpt ? formatCoeficiente(debiObj.cpt) : '',
           isRustic: item?.cn === 'RU' || isRustic,
           muni,
           prov,
@@ -114,10 +132,32 @@ export class StateProvider {
       isRustic = bi?.idbi?.cn === 'RU';
       if (debiObj?.sfc) superficie = `${debiObj.sfc} m²`;
       if (debiObj?.luso) uso = String(debiObj.luso).trim();
+      if (debiObj?.ant) antiguedad = String(debiObj.ant).trim();
+      if (debiObj?.cpt) coeficiente = formatCoeficiente(debiObj.cpt);
 
       const full20RC = rcObj
         ? `${rcObj.pc1}${rcObj.pc2}${rcObj.car}${rcObj.cc1}${rcObj.cc2}`
         : refCat;
+
+      // Unidades constructivas (solo urbanas; en rústica de un inmueble no suele venir)
+      const lconsRaw = bi?.lcons;
+      const lconsList = Array.isArray(lconsRaw) ? lconsRaw : lconsRaw ? [lconsRaw] : [];
+      lconsList.forEach((u, uIdx) => {
+        const stl = u?.dfcons?.stl;
+        const lcd = u?.lcd;
+        if (!stl && !lcd) return;
+        const loint = u?.dt?.lourb?.loint || {};
+        const door = [loint.es ? `Esc. ${loint.es}` : '', loint.pt ? `Pl. ${loint.pt}` : '', loint.pu ? `Puerta ${loint.pu}` : '']
+          .filter(Boolean)
+          .join(', ');
+        unidadesConstructivas.push({
+          id: `${full20RC}_uc${uIdx + 1}`,
+          uso: lcd ? String(lcd).trim() : '',
+          superficie: stl ? `${stl} m²` : '',
+          planta: door,
+        });
+      });
+
       const dirObj = dtObj?.locs?.lous?.lourb?.dir;
       const street = dirObj
         ? `${dirObj.tv || ''} ${dirObj.nv || ''} ${dirObj.pnp || ''}`.trim()
@@ -141,6 +181,8 @@ export class StateProvider {
             .join(' · '),
         superficie,
         uso,
+        antiguedad,
+        coeficiente,
         isRustic,
         muni,
         prov,
@@ -162,6 +204,9 @@ export class StateProvider {
         superficie,
         uso,
         isRustic,
+        antiguedad,
+        coeficiente,
+        unidadesConstructivas,
         noExactBuilding: false,
       },
       subparcels: parsedSubparcels,

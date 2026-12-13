@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Keyboard } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { addVisitedParcel } from '../services/storage/visitedParcelsStorage';
 import { cadastreService } from '../services/cadastre/CadastreService';
 import { getFavorites, saveFavorite } from '../services/storage/favoritesStorage';
 
@@ -160,10 +161,13 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
         if (signal.aborted) return;
 
         setSubparcels(data.subparcels || []);
-        setParcelDetails({
+        const detailsWithRegion = {
           ...data.parcelDetails,
           region: targetRegion,
-        });
+        };
+        setParcelDetails(detailsWithRegion);
+        // Historial de parcelas abiertas (solo local, best-effort)
+        addVisitedParcel(detailsWithRegion).catch(() => {});
 
         cadastreService
           .fetchParcelGeometry(refCat, lat, lon, targetRegion)
@@ -287,7 +291,7 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
       setSuggestions([
         {
           place_id: 'rc_direct',
-          display_name: `🔎 Buscar Referencia Catastral: ${cleanText}`,
+          display_name: `Buscar referencia catastral: ${cleanText}`,
           isRC: true,
           rc: cleanText,
         },

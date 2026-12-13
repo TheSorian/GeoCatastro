@@ -1,16 +1,53 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   StyleSheet,
   View,
   TextInput,
   Text,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   FlatList,
   ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../utils/theme';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  Icon,
+  IconButton,
+  ListRow,
+  SectionHeader,
+} from '../../design';
+import { ELEVATION, RADIUS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '../../design/tokens';
+
+const REGIONS = [
+  { key: 'ES', label: 'Estado' },
+  { key: 'NA', label: 'Navarra' },
+  { key: 'VI', label: 'Álava' },
+  { key: 'BI', label: 'Bizkaia' },
+  { key: 'SS', label: 'Gipuzkoa' },
+];
+
+/**
+ * Buscador superior estilo Material 3.
+ *
+ * - Campo con icono de lupa y botón de limpiar real.
+ * - Selector de región como chips.
+ * - Recientes y sugerencias con ListRow del sistema de diseño.
+ * - Estado vacío cuando no hay historial.
+ */
+
+/** Clasifica una búsqueda reciente para pintar el icono correcto. */
+function classifyRecent(text) {
+  const clean = String(text || '').trim().toUpperCase();
+  if (/^[A-Z0-9]{13,20}$/.test(clean) && !clean.includes(' ')) return 'parcel';
+  if (/^-?\d+([.,]\d+)?\s*[,;]\s*-?\d+/.test(clean)) return 'pin';
+  if (/^\d{5}\b/.test(clean)) return 'pin';
+  if (/(POL|PARC|POLIGONO|PARCELA)/.test(clean)) return 'parcelRustic';
+  return 'search';
+}
 
 const SearchBar = ({
   query,
@@ -20,7 +57,7 @@ const SearchBar = ({
   onClearInput,
   suggestions,
   onSelectSuggestion,
-  recentSearches,
+  recentSearches = [],
   showRecent,
   setShowRecent,
   onRemoveRecentSearch,
@@ -31,212 +68,209 @@ const SearchBar = ({
   onOpenRusticModal,
   onOpenFavoritesModal,
   onOpenSettingsModal,
+  onOpenRecentModal,
 }) => {
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
 
-  const cleanQuery = (query || '').trim().toUpperCase();
-  const isRCInput =
-    cleanQuery.length >= 13 && !cleanQuery.includes(' ') && /^[A-Z0-9]+$/.test(cleanQuery);
+  const isRCInput = useMemo(() => {
+    const clean = (query || '').trim().toUpperCase();
+    return clean.length >= 13 && !clean.includes(' ') && /^[A-Z0-9]+$/.test(clean);
+  }, [query]);
+
+  const showEmptyRecent = showRecent && recentSearches.length === 0 && !suggestions.length && !loading;
 
   return (
     <View
       style={[
-        styles.searchContainer,
+        styles.container,
+        ELEVATION.md,
         {
-          top: Math.max(insets.top + 8, 12),
+          top: Math.max(insets.top + SPACING.sm, 12),
           backgroundColor: colors.surface,
           borderColor: colors.border,
-          borderWidth: colors.mode === 'contrast' ? 1.5 : 0,
+          borderWidth: colors.mode === 'contrast' ? 1.5 : StyleSheet.hairlineWidth,
         },
       ]}
     >
-      <View style={styles.headerRow}>
-        <Text style={[styles.appTitle, { color: colors.text }]}>🏛️ GeoCatastro</Text>
+      {/* Cabecera */}
+      <View style={styles.header}>
+        <View style={styles.brand}>
+          <View style={[styles.logoBubble, { backgroundColor: colors.primaryBg }]}>
+            <Icon name="logo" size={18} color={colors.primary} />
+          </View>
+          <Text style={[TYPOGRAPHY.heading, { color: colors.text }]}>GeoCatastro</Text>
+        </View>
 
-        <View style={styles.headerButtonsRow}>
-          <TouchableOpacity
-            style={[
-              styles.headerSmallBtn,
-              { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
-            ]}
+        <View style={styles.headerActions}>
+          <Chip
+            icon="parcelRustic"
+            label="Rústica"
+            tone="primary"
             onPress={onOpenRusticModal}
-          >
-            <Text style={[styles.headerSmallBtnText, { color: colors.primary }]}>🌾 Rústica</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.headerSmallBtn,
-              { backgroundColor: colors.warningBg, borderColor: colors.warningBorder },
-            ]}
+            accessibilityLabel="Búsqueda rústica por polígono y parcela"
+          />
+          <Chip
+            icon="favorite"
+            label="Favoritos"
+            tone="warning"
             onPress={onOpenFavoritesModal}
-          >
-            <Text style={[styles.headerSmallBtnText, { color: colors.warning }]}>⭐ Favoritos</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.headerIconBtn,
-              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-            ]}
+            accessibilityLabel="Abrir favoritos"
+          />
+          <IconButton
+            icon="settings"
+            size={36}
+            iconSize={20}
+            variant="surface"
             onPress={onOpenSettingsModal}
-          >
-            <Text style={styles.headerSmallBtnText}>⚙️</Text>
-          </TouchableOpacity>
+            accessibilityLabel="Ajustes"
+          />
         </View>
       </View>
 
+      {/* Campo de búsqueda */}
       <View style={styles.inputRow}>
-        <View style={styles.inputBoxContainer}>
+        <View
+          style={[
+            styles.inputBox,
+            { backgroundColor: colors.inputBg, borderColor: colors.borderStrong },
+          ]}
+        >
+          <Icon name="search" size={19} color={colors.textMuted} />
           <TextInput
-            style={[
-              styles.searchInput,
-              {
-                borderColor: colors.borderStrong,
-                backgroundColor: colors.inputBg,
-                color: colors.text,
-              },
-            ]}
-            placeholder="Dirección, Calle y Nº, Ref. Catastral..."
+            style={[styles.input, { color: colors.text }]}
+            placeholder="Dirección, calle y nº, referencia…"
             placeholderTextColor={colors.textMuted}
             value={query}
             onChangeText={onSearchTextChange}
             onFocus={() => {
-              if (query.trim().length === 0 && recentSearches.length > 0) {
-                setShowRecent(true);
-              }
+              if ((query || '').trim().length === 0) setShowRecent(true);
             }}
             onSubmitEditing={onExecuteSearch}
             returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="characters"
+            accessibilityLabel="Buscar parcela"
           />
           {query.length > 0 && (
-            <TouchableOpacity style={styles.clearIconBtn} onPress={onClearInput}>
-              <Text style={[styles.clearIconText, { color: colors.textMuted }]}>✕</Text>
-            </TouchableOpacity>
+            <IconButton
+              icon="close"
+              size={30}
+              iconSize={16}
+              variant="plain"
+              onPress={onClearInput}
+              accessibilityLabel="Borrar texto de búsqueda"
+            />
           )}
         </View>
 
-        <TouchableOpacity
-          style={[styles.searchButton, { backgroundColor: colors.primary }]}
-          onPress={onExecuteSearch}
-        >
-          <Text style={[styles.searchButtonText, { color: colors.primaryText }]}>Buscar</Text>
-        </TouchableOpacity>
+        <Button title="Buscar" onPress={onExecuteSearch} style={styles.searchBtn} />
       </View>
 
+      {/* Selector de región cuando parece una referencia catastral */}
       {isRCInput && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={[styles.regionSelectorRow, { backgroundColor: colors.surfaceAlt }]}
-        >
-          {[
-            { key: 'ES', label: '🇪🇸 Estado' },
-            { key: 'NA', label: '🔴 Navarra' },
-            { key: 'VI', label: '🟣 Álava' },
-            { key: 'BI', label: '🔴 Bizkaia' },
-            { key: 'SS', label: '🔵 Gipuzkoa' },
-          ].map((reg) => {
-            const active = selectedRegion === reg.key;
-            return (
-              <TouchableOpacity
-                key={reg.key}
-                style={[
-                  styles.regionBtn,
-                  active && [styles.regionBtnActive, { backgroundColor: colors.surface }],
-                ]}
-                onPress={() => onChangeRegion(reg.key)}
-              >
-                <Text
-                  style={[
-                    styles.regionBtnText,
-                    { color: colors.textSecondary },
-                    active && { color: colors.primary, fontWeight: 'bold' },
-                  ]}
-                >
-                  {reg.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      )}
-
-      {loading && (
-        <View style={styles.loadingBox}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={[styles.loadingText, { color: colors.primary }]}>
-            {' '}
-            Consultando Sede del Catastro...
+        <View style={styles.regionWrap}>
+          <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>
+            BUSCAR ESTA REFERENCIA EN
           </Text>
-        </View>
-      )}
-
-      {showRecent && recentSearches.length > 0 && (
-        <View style={[styles.recentContainer, { borderTopColor: colors.border }]}>
-          <View style={styles.recentHeaderRow}>
-            <Text style={[styles.recentHeaderText, { color: colors.textMuted }]}>
-              🕒 Búsquedas Recientes
-            </Text>
-            <TouchableOpacity onPress={onClearAllRecent}>
-              <Text style={[styles.recentClearAllText, { color: colors.danger }]}>
-                Borrar historial
-              </Text>
-            </TouchableOpacity>
-          </View>
-          <ScrollView style={styles.recentScroll} keyboardShouldPersistTaps="handled">
-            {recentSearches.map((item, idx) => (
-              <View
-                key={idx}
-                style={[styles.recentRowItem, { borderBottomColor: colors.border }]}
-              >
-                <TouchableOpacity
-                  style={{ flex: 1 }}
-                  onPress={() => {
-                    setQuery(item);
-                    setShowRecent(false);
-                    onSearchTextChange(item);
-                  }}
-                >
-                  <Text style={[styles.recentItemText, { color: colors.text }]} numberOfLines={1}>
-                    🕒 {item}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={{ paddingLeft: 8 }}
-                  onPress={() => onRemoveRecentSearch(item)}
-                >
-                  <Text style={[styles.recentDeleteBtn, { color: colors.textMuted }]}>✕</Text>
-                </TouchableOpacity>
-              </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
+            {REGIONS.map((reg) => (
+              <Chip
+                key={reg.key}
+                label={reg.label}
+                active={selectedRegion === reg.key}
+                onPress={() => onChangeRegion(reg.key)}
+                accessibilityLabel={`Buscar en ${reg.label}`}
+              />
             ))}
           </ScrollView>
         </View>
       )}
 
+      {loading && (
+        <View style={[styles.loadingBox, { backgroundColor: colors.primaryBg }]}>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={[TYPOGRAPHY.caption, { color: colors.primary }]}>
+            Consultando la Sede del Catastro…
+          </Text>
+        </View>
+      )}
+
+      {/* Recientes */}
+      {showRecent && recentSearches.length > 0 && (
+        <View style={styles.recentWrap}>
+          <SectionHeader
+            title="BÚSQUEDAS RECIENTES"
+            style={styles.sectionNoPad}
+            right={
+              <View style={styles.sectionActions}>
+                {!!onOpenRecentModal && (
+                  <Pressable
+                    onPress={onOpenRecentModal}
+                    hitSlop={8}
+                    accessibilityLabel="Ver parcelas abiertas recientemente"
+                  >
+                    <Text style={[TYPOGRAPHY.label, { color: colors.primary }]}>Parcelas</Text>
+                  </Pressable>
+                )}
+                <Pressable onPress={onClearAllRecent} hitSlop={8} accessibilityLabel="Borrar todo el historial">
+                  <Text style={[TYPOGRAPHY.label, { color: colors.danger }]}>Borrar</Text>
+                </Pressable>
+              </View>
+            }
+          />
+          <ScrollView style={styles.recentScroll} keyboardShouldPersistTaps="handled">
+            {recentSearches.map((item, idx) => (
+              <ListRow
+                key={`${item}_${idx}`}
+                icon={classifyRecent(item)}
+                title={item}
+                style={styles.recentRow}
+                onPress={() => {
+                  setQuery(item);
+                  setShowRecent(false);
+                  onSearchTextChange(item);
+                }}
+                right={
+                  <IconButton
+                    icon="close"
+                    size={32}
+                    iconSize={15}
+                    variant="plain"
+                    onPress={() => onRemoveRecentSearch(item)}
+                    accessibilityLabel={`Quitar ${item} del historial`}
+                  />
+                }
+              />
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* Estado vacío del historial */}
+      {showEmptyRecent && (
+        <EmptyState
+          compact
+          icon="search"
+          title="Aún no hay búsquedas"
+          description="Prueba con una referencia catastral, una dirección o unas coordenadas."
+        />
+      )}
+
+      {/* Sugerencias */}
       {suggestions.length > 0 && (
         <FlatList
           data={suggestions}
           keyExtractor={(item, idx) => (item.place_id ? item.place_id.toString() : idx.toString())}
-          style={[styles.suggestionsList, { borderTopColor: colors.border }]}
+          style={styles.suggestions}
           keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[styles.suggestionItem, { borderBottomColor: colors.border }]}
+            <ListRow
+              icon={item.isRC ? 'parcel' : 'pin'}
+              iconColor={item.isRC ? colors.primary : undefined}
+              title={item.display_name}
               onPress={() => onSelectSuggestion(item)}
-            >
-              <Text
-                numberOfLines={2}
-                style={
-                  item.isRC
-                    ? [styles.rcSuggestionText, { color: colors.primary }]
-                    : [styles.suggestionText, { color: colors.text }]
-                }
-              >
-                {item.display_name}
-              </Text>
-            </TouchableOpacity>
+            />
           )}
         />
       )}
@@ -245,175 +279,60 @@ const SearchBar = ({
 };
 
 const styles = StyleSheet.create({
-  searchContainer: {
+  container: {
     position: 'absolute',
-    left: 14,
-    right: 14,
-    padding: 12,
-    borderRadius: 14,
+    left: 12,
+    right: 12,
+    padding: SPACING.md,
+    borderRadius: RADIUS.lg,
     zIndex: 100,
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 5,
   },
-  headerRow: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: SPACING.sm,
   },
-  appTitle: {
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  headerButtonsRow: {
-    flexDirection: 'row',
+  brand: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  logoBubble: {
+    width: 30,
+    height: 30,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
-    gap: 6,
-  },
-  headerSmallBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  headerIconBtn: {
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  headerSmallBtnText: {
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  inputBoxContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  searchInput: {
-    flex: 1,
-    height: 42,
-    borderWidth: 1,
-    paddingLeft: 12,
-    paddingRight: 34,
-    borderRadius: 8,
-    fontSize: 13,
-  },
-  clearIconBtn: {
-    position: 'absolute',
-    right: 8,
-    padding: 6,
-  },
-  clearIconText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  searchButton: {
-    paddingHorizontal: 14,
-    height: 42,
     justifyContent: 'center',
+  },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  inputBox: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 8,
-    marginLeft: 8,
+    gap: SPACING.sm,
+    height: TOUCH_TARGET,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADIUS.md,
+    paddingLeft: SPACING.md,
+    paddingRight: SPACING.xs,
   },
-  searchButtonText: {
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
+  input: { flex: 1, fontSize: 15, paddingVertical: 0 },
+  searchBtn: { paddingHorizontal: SPACING.md },
+  regionWrap: { marginTop: SPACING.md, gap: SPACING.xs },
+  regionRow: { gap: SPACING.xs, paddingVertical: SPACING.xs },
   loadingBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 8,
+    gap: SPACING.sm,
+    marginTop: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.sm,
   },
-  loadingText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  regionSelectorRow: {
-    flexDirection: 'row',
-    marginTop: 10,
-    borderRadius: 8,
-    padding: 2,
-  },
-  regionBtn: {
-    flex: 1,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    borderRadius: 6,
-  },
-  regionBtnActive: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 1,
-    elevation: 2,
-  },
-  regionBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  recentContainer: {
-    marginTop: 10,
-    borderTopWidth: 1,
-    paddingTop: 8,
-  },
-  recentHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  recentHeaderText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  recentClearAllText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  recentScroll: {
-    maxHeight: 180,
-  },
-  recentRowItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-  },
-  recentItemText: {
-    fontSize: 13,
-  },
-  recentDeleteBtn: {
-    fontSize: 14,
-    padding: 4,
-  },
-  suggestionsList: {
-    maxHeight: 220,
-    marginTop: 8,
-    borderTopWidth: 1,
-  },
-  suggestionItem: {
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-  },
-  suggestionText: {
-    fontSize: 13,
-  },
-  rcSuggestionText: {
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
+  recentWrap: { marginTop: SPACING.xs },
+  sectionActions: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  sectionNoPad: { paddingHorizontal: 0 },
+  recentScroll: { maxHeight: 190 },
+  recentRow: { paddingHorizontal: SPACING.xs, minHeight: TOUCH_TARGET },
+  suggestions: { maxHeight: 240, marginTop: SPACING.sm },
 });
 
 export default SearchBar;

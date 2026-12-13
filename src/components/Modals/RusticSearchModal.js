@@ -146,9 +146,9 @@ const RusticSearchModal = ({ visible, onClose, onSelectParcel, selectedRegion = 
       <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
         <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.primary }]}>🌾 Búsqueda Rústica</Text>
+            <Text style={[styles.title, { color: colors.primary }]}>Búsqueda rústica</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>✕</Text>
+              <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>×</Text>
             </TouchableOpacity>
           </View>
 

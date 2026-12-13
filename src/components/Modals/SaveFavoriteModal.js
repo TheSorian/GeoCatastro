@@ -3,33 +3,48 @@ import {
   StyleSheet,
   View,
   Text,
-  Modal,
   TextInput,
-  TouchableOpacity,
   ScrollView,
   Image,
-  Alert,
+  Pressable,
   ActivityIndicator,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { persistPhotoAsync } from '../../services/storage/photoStorage';
 import { useAppTheme } from '../../utils/theme';
+import {
+  Badge,
+  Button,
+  Icon,
+  IconButton,
+  ModalSheet,
+  SectionHeader,
+  useToast,
+} from '../../design';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../../design/tokens';
 import PhotoViewerModal from './PhotoViewerModal';
 
+/**
+ * Guardar / editar favorito. Antes era un Alert con 4 botones para
+ * elegir origen de la foto; ahora es una hoja con acciones visibles.
+ */
 const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
   const { colors } = useAppTheme();
+  const toast = useToast();
   const [customName, setCustomName] = useState('');
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState([]);
   const [previewPhotoUri, setPreviewPhotoUri] = useState(null);
   const [copyingPhotos, setCopyingPhotos] = useState(false);
+  const [showPhotoSource, setShowPhotoSource] = useState(false);
 
   useEffect(() => {
     if (visible && parcel) {
-      setCustomName(parcel.customName || parcel.address || 'Mi Parcela');
+      setCustomName(parcel.customName || parcel.address || 'Mi parcela');
       setNotes(parcel.notes || '');
       setPhotos(parcel.photos || []);
+      setShowPhotoSource(false);
     }
   }, [visible, parcel]);
 
@@ -39,10 +54,7 @@ const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
       const persisted = [];
       for (const item of rawList) {
         const persistentUri = await persistPhotoAsync(item.uri, item.name);
-        persisted.push({
-          ...item,
-          uri: persistentUri,
-        });
+        persisted.push({ ...item, uri: persistentUri });
       }
       setPhotos((prev) => [...prev, ...persisted]);
     } finally {
@@ -50,47 +62,36 @@ const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
     }
   };
 
-  const handlePickFromDocumentPicker = async () => {
+  const pickFromDocumentPicker = async () => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: ['image/jpeg', 'image/png', 'image/webp', 'image/*'],
         copyToCacheDirectory: true,
       });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
+      if (!result.canceled && result.assets?.length) {
         const file = result.assets[0];
         await appendPersistedPhotos([
-          {
-            uri: file.uri,
-            name: file.name || 'foto.jpg',
-            size: file.size,
-            timestamp: Date.now(),
-          },
+          { uri: file.uri, name: file.name || 'foto.jpg', size: file.size, timestamp: Date.now() },
         ]);
       }
     } catch (err) {
-      Alert.alert('Error', 'No se pudo seleccionar la imagen.');
+      toast.show('No se pudo seleccionar la imagen.', 'error');
     }
   };
 
-  const handleTakePhoto = async () => {
+  const takePhoto = async () => {
     try {
-      const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permissionResult.granted) {
-        Alert.alert(
-          'Permiso de Cámara',
-          'Se necesita permiso de cámara para tomar fotos directamente.'
-        );
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        toast.show('Hace falta permiso de cámara para tomar fotos.', 'warning');
         return;
       }
-
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
         allowsEditing: false,
         quality: 0.8,
       });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
+      if (!result.canceled && result.assets?.length) {
         const asset = result.assets[0];
         await appendPersistedPhotos([
           {
@@ -102,202 +103,187 @@ const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
         ]);
       }
     } catch (e) {
-      handlePickFromDocumentPicker();
+      pickFromDocumentPicker();
     }
   };
 
-  const handlePickFromGallery = async () => {
+  const pickFromGallery = async () => {
     try {
-      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permissionResult.granted) {
-        return handlePickFromDocumentPicker();
-      }
-
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) return pickFromDocumentPicker();
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: false,
         quality: 0.8,
         allowsMultipleSelection: true,
       });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const newItems = result.assets.map((asset) => ({
+      if (!result.canceled && result.assets?.length) {
+        const items = result.assets.map((asset) => ({
           uri: asset.uri,
           name: asset.fileName || 'foto.jpg',
           size: asset.fileSize,
           timestamp: Date.now(),
         }));
-        await appendPersistedPhotos(newItems);
+        await appendPersistedPhotos(items);
       }
     } catch (e) {
-      handlePickFromDocumentPicker();
+      pickFromDocumentPicker();
     }
-  };
-
-  const handleOpenPhotoOptions = () => {
-    Alert.alert('📸 Añadir Foto a la Finca', 'Elige el origen de la fotografía:', [
-      { text: '📷 Tomar Foto con Cámara', onPress: handleTakePhoto },
-      { text: '🖼️ Elegir de la Galería', onPress: handlePickFromGallery },
-      { text: '📂 Explorador de Archivos', onPress: handlePickFromDocumentPicker },
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
-  };
-
-  const handleRemovePhoto = (indexToRemove) => {
-    setPhotos((prev) => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
   const handleSave = () => {
     if (!customName.trim()) {
-      Alert.alert(
-        'Nombre requerido',
-        'Por favor asigna un nombre para identificar este favorito.'
-      );
+      toast.show('Ponle un nombre para poder identificarla.', 'warning', {
+        title: 'Falta el nombre',
+      });
       return;
     }
     onSave(parcel, customName.trim(), notes.trim(), photos);
     onClose();
   };
 
+  const photoSources = [
+    { key: 'camera', icon: 'photo', label: 'Hacer una foto', onPress: takePhoto },
+    { key: 'gallery', icon: 'gallery', label: 'Elegir de la galería', onPress: pickFromGallery },
+    { key: 'files', icon: 'document', label: 'Desde un archivo', onPress: pickFromDocumentPicker },
+  ];
+
   return (
     <>
-      <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
-        <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
-          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
-            <View style={styles.header}>
-              <Text style={[styles.title, { color: colors.warning }]}>⭐ Guardar en Favoritos</Text>
-              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
-              <View
-                style={[
-                  styles.parcelInfoBox,
-                  { backgroundColor: colors.warningBg, borderColor: colors.warningBorder },
-                ]}
-              >
-                <Text style={[styles.infoAddress, { color: colors.text }]} numberOfLines={2}>
-                  {parcel?.address || 'Ubicación'}
-                </Text>
-                <Text style={[styles.infoRef, { color: colors.warning }]}>
-                  Ref: {parcel?.ref20 || parcel?.refCat || '-'}
-                </Text>
-              </View>
-
-              <Text style={[styles.fieldLabel, { color: colors.text }]}>Nombre Personalizado</Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    borderColor: colors.borderStrong,
-                    backgroundColor: colors.inputBg,
-                    color: colors.text,
-                  },
-                ]}
-                placeholder="Ej: Casa del pueblo, Parcela olivar..."
-                placeholderTextColor={colors.textMuted}
-                value={customName}
-                onChangeText={setCustomName}
-              />
-
-              <Text style={[styles.fieldLabel, { color: colors.text }]}>
-                Notas Privadas (Opcional)
+      <ModalSheet
+        visible={visible}
+        onClose={onClose}
+        title="Guardar en favoritos"
+        subtitle="Notas y fotos privadas, solo en tu dispositivo"
+        icon="favorite"
+        heightRatio={0.88}
+        footer={
+          <View style={styles.footer}>
+            <Button title="Cancelar" variant="secondary" onPress={onClose} style={styles.flex} />
+            <Button title="Guardar" icon="save" onPress={handleSave} style={styles.flex2} />
+          </View>
+        }
+        testID="save-favorite-modal"
+      >
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={[styles.parcelBox, { backgroundColor: colors.warningBg, borderColor: colors.warningBorder }]}>
+            <Icon name="pin" size={18} color={colors.warning} />
+            <View style={styles.flex}>
+              <Text style={[TYPOGRAPHY.bodyStrong, { color: colors.text }]} numberOfLines={2}>
+                {parcel?.address || 'Ubicación'}
               </Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  styles.textArea,
-                  {
-                    borderColor: colors.borderStrong,
-                    backgroundColor: colors.inputBg,
-                    color: colors.text,
-                  },
-                ]}
-                placeholder="Añade observaciones, contacto del dueño, mojones, tasación..."
-                placeholderTextColor={colors.textMuted}
-                value={notes}
-                onChangeText={setNotes}
-                multiline={true}
-                numberOfLines={3}
-              />
-
-              <View style={styles.photosHeaderRow}>
-                <Text style={[styles.fieldLabel, { color: colors.text }]}>
-                  📸 Fotos de la Finca ({photos.length})
-                </Text>
-                <TouchableOpacity
-                  style={[
-                    styles.btnAddPhoto,
-                    { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
-                  ]}
-                  onPress={handleOpenPhotoOptions}
-                  disabled={copyingPhotos}
-                >
-                  {copyingPhotos ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
-                  ) : (
-                    <Text style={[styles.btnAddPhotoText, { color: colors.primary }]}>
-                      ➕ Añadir Foto
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-
-              {photos.length > 0 ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.photosScroll}
-                >
-                  {photos.map((item, idx) => (
-                    <View key={idx} style={styles.photoThumbContainer}>
-                      <TouchableOpacity onPress={() => setPreviewPhotoUri(item.uri)}>
-                        <Image source={{ uri: item.uri }} style={styles.photoThumb} />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={styles.photoDeleteBtn}
-                        onPress={() => handleRemovePhoto(idx)}
-                      >
-                        <Text style={styles.photoDeleteBtnText}>✕</Text>
-                      </TouchableOpacity>
-                    </View>
-                  ))}
-                </ScrollView>
-              ) : (
-                <Text style={[styles.noPhotosText, { color: colors.textMuted }]}>
-                  No hay fotos adjuntas a esta finca todavía.
-                </Text>
-              )}
-            </ScrollView>
-
-            <View style={styles.actionsRow}>
-              <TouchableOpacity
-                style={[styles.btnCancel, { backgroundColor: colors.surfaceAlt }]}
-                onPress={onClose}
-              >
-                <Text style={[styles.btnCancelText, { color: colors.textSecondary }]}>
-                  Cancelar
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.btnSave, { backgroundColor: colors.warning }]}
-                onPress={handleSave}
-                disabled={copyingPhotos}
-              >
-                <Text style={styles.btnSaveText}>Guardar</Text>
-              </TouchableOpacity>
+              <Text style={[TYPOGRAPHY.mono, { color: colors.warning }]}>
+                {parcel?.ref20 || parcel?.refCat || '-'}
+              </Text>
             </View>
           </View>
-        </View>
-      </Modal>
+
+          <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>
+            NOMBRE
+          </Text>
+          <TextInput
+            style={[styles.input, { borderColor: colors.borderStrong, backgroundColor: colors.inputBg, color: colors.text }]}
+            placeholder="Casa del pueblo, parcela del olivar…"
+            placeholderTextColor={colors.textMuted}
+            value={customName}
+            onChangeText={setCustomName}
+            accessibilityLabel="Nombre del favorito"
+          />
+
+          <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>
+            NOTAS PRIVADAS
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              styles.textArea,
+              { borderColor: colors.borderStrong, backgroundColor: colors.inputBg, color: colors.text },
+            ]}
+            placeholder="Mojones, lindes, contacto, estado del cultivo…"
+            placeholderTextColor={colors.textMuted}
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            numberOfLines={3}
+            accessibilityLabel="Notas del favorito"
+          />
+
+          <SectionHeader
+            title={`FOTOS (${photos.length})`}
+            style={styles.sectionNoPad}
+            right={
+              <Button
+                title="Añadir"
+                icon="add"
+                size="sm"
+                variant="secondary"
+                onPress={() => setShowPhotoSource((v) => !v)}
+                disabled={copyingPhotos}
+              />
+            }
+          />
+
+          {copyingPhotos && (
+            <View style={styles.copyingRow}>
+              <ActivityIndicator size="small" color={colors.primary} />
+              <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>
+                Guardando fotos en el dispositivo…
+              </Text>
+            </View>
+          )}
+
+          {showPhotoSource && (
+            <View style={[styles.sourceBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+              {photoSources.map((src) => (
+                <Pressable
+                  key={src.key}
+                  onPress={() => {
+                    setShowPhotoSource(false);
+                    src.onPress();
+                  }}
+                  style={({ pressed }) => [styles.sourceRow, { opacity: pressed ? 0.7 : 1 }]}
+                  accessibilityRole="button"
+                >
+                  <Icon name={src.icon} size={20} color={colors.primary} />
+                  <Text style={[TYPOGRAPHY.body, { color: colors.text }]}>{src.label}</Text>
+                  <Icon name="chevronRight" size={16} color={colors.textMuted} />
+                </Pressable>
+              ))}
+            </View>
+          )}
+
+          {photos.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
+              {photos.map((item, idx) => (
+                <View key={`${item.uri}_${idx}`} style={styles.thumbWrap}>
+                  <Pressable onPress={() => setPreviewPhotoUri(item.uri)} accessibilityLabel="Ver foto">
+                    <Image source={{ uri: item.uri }} style={[styles.thumb, { borderColor: colors.border }]} />
+                  </Pressable>
+                  <View style={styles.thumbRemove}>
+                    <IconButton
+                      icon="close"
+                      size={26}
+                      iconSize={13}
+                      variant="surface"
+                      onPress={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                      accessibilityLabel="Quitar foto"
+                    />
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          ) : (
+            <View style={styles.noPhotos}>
+              <Badge icon="gallery" label="Sin fotos todavía" />
+            </View>
+          )}
+        </ScrollView>
+      </ModalSheet>
 
       <PhotoViewerModal
         visible={!!previewPhotoUri}
         photoUri={previewPhotoUri}
-        photoTitle={customName || 'Foto de la Finca'}
+        photoTitle={customName || 'Foto de la finca'}
         onClose={() => setPreviewPhotoUri(null)}
       />
     </>
@@ -305,147 +291,50 @@ const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
 };
 
 const styles = StyleSheet.create({
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    borderRadius: 16,
-    width: '100%',
-    maxWidth: 420,
-    padding: 20,
-    elevation: 10,
-  },
-  header: {
+  scroll: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xl, gap: SPACING.xs },
+  parcelBox: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: SPACING.sm,
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: SPACING.md,
+    marginBottom: SPACING.sm,
   },
-  title: {
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  closeBtnText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  parcelInfoBox: {
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 12,
-  },
-  infoAddress: {
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  infoRef: {
-    fontSize: 12,
-    marginTop: 3,
-    fontFamily: 'monospace',
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 4,
-    marginTop: 8,
-  },
+  label: { marginTop: SPACING.sm },
   input: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 13,
+    minHeight: 46,
+    borderRadius: RADIUS.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    fontSize: 15,
   },
-  textArea: {
-    height: 60,
-    textAlignVertical: 'top',
+  textArea: { minHeight: 88, textAlignVertical: 'top' },
+  sectionNoPad: { paddingHorizontal: 0, marginTop: SPACING.md },
+  copyingRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  sourceBox: {
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: SPACING.xs,
+    marginTop: SPACING.sm,
   },
-  photosHeaderRow: {
+  sourceRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 6,
+    gap: SPACING.md,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.md,
+    minHeight: 44,
   },
-  btnAddPhoto: {
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 6,
-  },
-  btnAddPhotoText: {
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  photosScroll: {
-    marginVertical: 6,
-  },
-  photoThumbContainer: {
-    position: 'relative',
-    marginRight: 10,
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  photoThumb: {
-    width: 72,
-    height: 72,
-    borderRadius: 8,
-    backgroundColor: '#eee',
-  },
-  photoDeleteBtn: {
-    position: 'absolute',
-    top: 3,
-    right: 3,
-    backgroundColor: 'rgba(255, 77, 79, 0.9)',
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  photoDeleteBtnText: {
-    color: '#fff',
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  noPhotosText: {
-    fontSize: 11,
-    fontStyle: 'italic',
-    marginBottom: 8,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 16,
-  },
-  btnCancel: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  btnCancelText: {
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
-  btnSave: {
-    flex: 2,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  btnSaveText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
+  photoRow: { gap: SPACING.sm, paddingVertical: SPACING.sm },
+  thumbWrap: { position: 'relative' },
+  thumb: { width: 84, height: 84, borderRadius: RADIUS.sm, borderWidth: StyleSheet.hairlineWidth },
+  thumbRemove: { position: 'absolute', top: -6, right: -6 },
+  noPhotos: { paddingVertical: SPACING.sm },
+  footer: { flexDirection: 'row', gap: SPACING.sm, paddingBottom: SPACING.md },
+  flex: { flex: 1 },
+  flex2: { flex: 1.4 },
 });
 
 export default SaveFavoriteModal;

@@ -37,7 +37,7 @@ function getOfficialPortalLink(parcelDetails, region) {
 export async function shareParcelSummary(parcelDetails, region = 'ES') {
   if (!parcelDetails) return;
 
-  const lines = ['📍 Ficha GeoCatastro'];
+  const lines = ['Ficha GeoCatastro'];
   if (parcelDetails.address) {
     lines.push(`Dirección: ${parcelDetails.address}`);
   }

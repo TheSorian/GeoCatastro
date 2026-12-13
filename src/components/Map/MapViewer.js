@@ -67,6 +67,11 @@ const MapViewer = forwardRef(({
         javaScriptEnabled={true}
         domStorageEnabled={true}
         mixedContentMode="always"
+        // Caché de teselas del WebView: permite reabrir la última zona vista
+        // sin conexión. Es best-effort (Android respeta cacheMode; iOS no),
+        // por eso no se promete mapa offline completo.
+        cacheEnabled={true}
+        cacheMode="LOAD_CACHE_ELSE_NETWORK"
       />
     </View>
   );

@@ -161,7 +161,7 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
       [
         { text: 'Solo ver en mapa', style: 'cancel' },
         {
-          text: '💾 Guardar Medición',
+          text: 'Guardar medición',
           onPress: () => {
             saveMeasurement(imported, imported.name, imported.notes)
               .then(() => Alert.alert('Guardada', 'Medición guardada en tu historial.'))

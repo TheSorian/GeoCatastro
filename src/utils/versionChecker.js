@@ -32,12 +32,12 @@ export const checkAppUpdate = async (currentVersion, manual = false) => {
       const downloadUrl = data?.assets?.[0]?.browser_download_url || data?.html_url;
 
       Alert.alert(
-        '🚀 Nueva Actualización Disponible',
+        'Nueva versión disponible',
         `Existe una nueva versión de GeoCatastro (${latestTag}). ¿Deseas descargar e instalar la actualización ahora?`,
         [
           { text: 'Más tarde', style: 'cancel' },
           {
-            text: '📲 Actualizar Ahora',
+            text: 'Actualizar ahora',
             onPress: async () => {
               try {
                 if (downloadUrl) {
