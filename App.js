@@ -366,7 +366,7 @@ function GeoCatastroApp() {
 
         <Fab
           icon="measure"
-          active={measurement.measureMode}
+          active={Boolean(measurement.measureMode)}
           onPress={() => {
             if (measurement.measureMode) measurement.exitMeasureMode();
             else measurement.startMeasureMode('distance');

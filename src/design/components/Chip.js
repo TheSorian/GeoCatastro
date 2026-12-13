@@ -20,28 +20,33 @@ export default function Chip({
   style,
 }) {
   const { colors } = useAppTheme();
-  const toneColors = getTone(tone, colors, active);
+  const isActive = Boolean(active);
+  const isDisabled = Boolean(disabled);
+  const toneColors = getTone(tone, colors, isActive);
   const padding = size === 'sm' ? SPACING.sm : SPACING.md;
-  const Comp = onPress ? Pressable : View;
+  const isInteractive = Boolean(onPress);
+  const Comp = isInteractive ? Pressable : View;
+
+  const buildStyle = (pressed = false) => [
+    styles.base,
+    {
+      backgroundColor: toneColors.bg,
+      borderColor: toneColors.border,
+      paddingHorizontal: padding,
+      paddingVertical: size === 'sm' ? 3 : 6,
+      opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
+    },
+    style,
+  ];
 
   return (
     <Comp
-      onPress={onPress ? () => !disabled && onPress() : undefined}
-      disabled={onPress ? disabled : undefined}
-      accessibilityRole={onPress ? 'button' : 'text'}
+      onPress={isInteractive ? () => !isDisabled && onPress() : undefined}
+      disabled={isInteractive ? isDisabled : undefined}
+      accessibilityRole={isInteractive ? 'button' : 'text'}
       accessibilityLabel={accessibilityLabel || label}
-      accessibilityState={onPress ? { selected: active, disabled } : undefined}
-      style={({ pressed } = {}) => [
-        styles.base,
-        {
-          backgroundColor: toneColors.bg,
-          borderColor: toneColors.border,
-          paddingHorizontal: padding,
-          paddingVertical: size === 'sm' ? 3 : 6,
-          opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
-        },
-        style,
-      ]}
+      accessibilityState={isInteractive ? { selected: isActive, disabled: isDisabled } : undefined}
+      style={isInteractive ? ({ pressed }) => buildStyle(pressed) : buildStyle(false)}
     >
       {!!icon && <Icon name={icon} size={size === 'sm' ? 13 : 15} color={toneColors.text} />}
       {!!label && (

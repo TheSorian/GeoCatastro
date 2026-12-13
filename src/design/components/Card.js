@@ -17,24 +17,27 @@ export default function Card({
   accessibilityRole,
 }) {
   const { colors } = useAppTheme();
-  const Comp = onPress ? Pressable : View;
+  const isInteractive = Boolean(onPress);
+  const Comp = isInteractive ? Pressable : View;
+
+  const buildStyle = (pressed = false) => [
+    styles.base,
+    ELEVATION[elevation] || {},
+    padded && styles.padded,
+    {
+      backgroundColor: colors.card,
+      borderColor: colors.border,
+      opacity: pressed ? 0.94 : 1,
+    },
+    style,
+  ];
 
   return (
     <Comp
       onPress={onPress}
-      accessibilityRole={accessibilityRole || (onPress ? 'button' : undefined)}
+      accessibilityRole={accessibilityRole || (isInteractive ? 'button' : undefined)}
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed } = {}) => [
-        styles.base,
-        ELEVATION[elevation] || {},
-        padded && styles.padded,
-        {
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          opacity: pressed ? 0.94 : 1,
-        },
-        style,
-      ]}
+      style={isInteractive ? ({ pressed }) => buildStyle(pressed) : buildStyle(false)}
     >
       {children}
     </Comp>

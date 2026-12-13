@@ -22,31 +22,34 @@ export default function IconButton({
   style,
 }) {
   const { colors } = useAppTheme();
+  const isActive = Boolean(active);
+  const isDisabled = Boolean(disabled);
   const dim = Math.max(size, TOUCH_TARGET);
 
   const background =
     variant === 'plain'
       ? 'transparent'
-      : active
+      : isActive
         ? colors.primaryBg
         : variant === 'glass'
           ? withAlpha(colors.surface, 0.92)
           : colors.surface;
 
-  const borderColor = variant === 'plain' ? 'transparent' : active ? colors.primary : colors.border;
+  const borderColor =
+    variant === 'plain' ? 'transparent' : isActive ? colors.primary : colors.border;
 
   const handlePress = (event) => {
-    if (disabled) return;
+    if (isDisabled) return;
     onPress?.(event);
   };
 
   return (
     <Pressable
       onPress={handlePress}
-      disabled={disabled}
+      disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled, selected: active }}
+      accessibilityState={{ disabled: isDisabled, selected: isActive }}
       hitSlop={6}
       style={({ pressed }) => [
         styles.base,
@@ -57,12 +60,16 @@ export default function IconButton({
           borderRadius: dim / 2,
           backgroundColor: background,
           borderColor,
-          opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+          opacity: isDisabled ? 0.45 : pressed ? 0.85 : 1,
         },
         style,
       ]}
     >
-      <Icon name={icon} size={iconSize} color={color || (active ? colors.primary : colors.text)} />
+      <Icon
+        name={icon}
+        size={iconSize}
+        color={color || (isActive ? colors.primary : colors.text)}
+      />
     </Pressable>
   );
 }

@@ -24,8 +24,19 @@ export default function ListRow({
   children,
 }) {
   const { colors } = useAppTheme();
-  const Comp = onPress || onLongPress ? Pressable : View;
+  const isSelected = Boolean(selected);
+  const isInteractive = Boolean(onPress || onLongPress);
+  const Comp = isInteractive ? Pressable : View;
   const titleColor = destructive ? colors.danger : colors.text;
+
+  const buildStyle = (pressed = false) => [
+    styles.base,
+    {
+      backgroundColor: isSelected ? colors.primaryBg : 'transparent',
+      opacity: pressed ? 0.75 : 1,
+    },
+    style,
+  ];
 
   return (
     <Comp
@@ -33,22 +44,15 @@ export default function ListRow({
       onLongPress={onLongPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={accessibilityLabel || title}
-      accessibilityState={onPress ? { selected } : undefined}
-      style={({ pressed } = {}) => [
-        styles.base,
-        {
-          backgroundColor: selected ? colors.primaryBg : 'transparent',
-          opacity: pressed ? 0.75 : 1,
-        },
-        style,
-      ]}
+      accessibilityState={onPress ? { selected: isSelected } : undefined}
+      style={isInteractive ? ({ pressed }) => buildStyle(pressed) : buildStyle(false)}
     >
       {!!icon && (
         <View style={styles.iconWrap}>
           <Icon
             name={icon}
             size={20}
-            color={iconColor || (selected ? colors.primary : colors.textSecondary)}
+            color={iconColor || (isSelected ? colors.primary : colors.textSecondary)}
           />
         </View>
       )}

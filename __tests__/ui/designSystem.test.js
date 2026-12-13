@@ -13,6 +13,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Button from '../../src/design/components/Button';
 import Chip from '../../src/design/components/Chip';
 import Badge from '../../src/design/components/Badge';
+import Card from '../../src/design/components/Card';
+import Fab from '../../src/design/components/Fab';
+import IconButton from '../../src/design/components/IconButton';
+import ListRow from '../../src/design/components/ListRow';
 import SegmentedControl from '../../src/design/components/SegmentedControl';
 import ConfirmDialog from '../../src/design/components/ConfirmDialog';
 import EmptyState from '../../src/design/components/EmptyState';
@@ -150,5 +154,50 @@ describe('Toast', () => {
   test('el componente Toast renderiza el texto', () => {
     renderWithSafeArea(<Toast visible message="Hola" type="info" />);
     expect(screen.getByText('Hola')).toBeTruthy();
+  });
+});
+
+describe('Seguridad de props nativos en Android Fabric', () => {
+  test('Fab siempre pasa booleanos estrictos en accessibilityState aunque active sea null o string', () => {
+    const { rerender } = render(
+      <Fab icon="measure" active={null} onPress={jest.fn()} accessibilityLabel="Medir" />
+    );
+    expect(screen.getByRole('button', { name: 'Medir' }).props.accessibilityState).toEqual({
+      selected: false,
+    });
+
+    rerender(
+      <Fab icon="measure" active="distance" onPress={jest.fn()} accessibilityLabel="Medir" />
+    );
+    expect(screen.getByRole('button', { name: 'Medir' }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+  });
+
+  test('Chip, IconButton y ListRow coaccionan accessibilityState a booleano y no pasan funciones de style a View', () => {
+    render(
+      <>
+        <Chip label="Etiqueta" />
+        <Chip label="Filtro" active={null} disabled={null} onPress={jest.fn()} />
+        <IconButton icon="settings" active={null} disabled={null} accessibilityLabel="Ajustes" />
+        <ListRow title="Solo lectura" />
+        <ListRow title="Pulsable" selected={null} onPress={jest.fn()} />
+        <Card>
+          <Text>Contenido</Text>
+        </Card>
+      </>
+    );
+
+    expect(screen.getByRole('button', { name: 'Filtro' }).props.accessibilityState).toEqual({
+      selected: false,
+      disabled: false,
+    });
+    expect(screen.getByRole('button', { name: 'Ajustes' }).props.accessibilityState).toEqual({
+      disabled: false,
+      selected: false,
+    });
+    expect(screen.getByRole('button', { name: 'Pulsable' }).props.accessibilityState).toEqual({
+      selected: false,
+    });
   });
 });

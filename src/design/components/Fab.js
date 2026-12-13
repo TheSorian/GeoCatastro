@@ -24,10 +24,11 @@ export default function Fab({
   style,
 }) {
   const { colors } = useAppTheme();
+  const isActive = Boolean(active);
   const extended = !!label && variant === 'extended';
 
-  const background = active ? colors.primary : colors.surface;
-  const foreground = active ? colors.primaryText : colors.text;
+  const background = isActive ? colors.primary : colors.surface;
+  const foreground = isActive ? colors.primaryText : colors.text;
 
   const handlePress = () => {
     onPress?.();
@@ -38,7 +39,7 @@ export default function Fab({
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || label || icon}
-      accessibilityState={{ selected: active }}
+      accessibilityState={{ selected: isActive }}
       style={({ pressed }) => [
         styles.base,
         ELEVATION.md,
@@ -47,7 +48,7 @@ export default function Fab({
           width: extended ? undefined : size,
           borderRadius: extended ? size / 2 : size / 2,
           backgroundColor: background,
-          borderColor: active ? colors.primary : colors.border,
+          borderColor: isActive ? colors.primary : colors.border,
           opacity: pressed ? 0.9 : 1,
         },
         style,

@@ -30,7 +30,7 @@ export default function Button({
   const { colors } = useAppTheme();
   const height = CONTROL_HEIGHTS[size] || CONTROL_HEIGHTS.md;
   const palette = getPalette(variant, colors);
-  const isDisabled = disabled || loading;
+  const isDisabled = Boolean(disabled || loading);
 
   const handlePress = (event) => {
     if (isDisabled) return;
@@ -43,7 +43,7 @@ export default function Button({
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || title}
-      accessibilityState={{ disabled: isDisabled, busy: !!loading }}
+      accessibilityState={{ disabled: isDisabled, busy: Boolean(loading) }}
       style={({ pressed }) => [
         styles.base,
         {

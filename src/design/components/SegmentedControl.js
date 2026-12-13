@@ -26,7 +26,7 @@ export default function SegmentedControl({ options = [], value, onChange, style 
             key={opt.value}
             onPress={() => onChange?.(opt.value)}
             accessibilityRole="tab"
-            accessibilityState={{ selected }}
+            accessibilityState={{ selected: Boolean(selected) }}
             accessibilityLabel={opt.label}
             style={[styles.item, selected && { backgroundColor: colors.surface }]}
           >

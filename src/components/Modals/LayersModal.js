@@ -69,7 +69,7 @@ const LayersModal = ({
         key={layer.key}
         onPress={() => onSelectBaseLayer(layer.key)}
         accessibilityRole="radio"
-        accessibilityState={{ selected: active }}
+        accessibilityState={{ selected: Boolean(active) }}
         accessibilityLabel={`${active ? 'Seleccionada' : 'Seleccionar'} ${layer.label}`}
         style={({ pressed }) => [
           styles.baseCard,
