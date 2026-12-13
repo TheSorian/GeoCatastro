@@ -104,8 +104,10 @@ const GeofenceModal = ({ visible, onClose }) => {
           >
             <Icon name="warning" size={20} color={colors.warning} />
             <Text style={[TYPOGRAPHY.body, styles.noticeText, { color: colors.text }]}>
-              {availability.reason} En iOS los permisos de ubicación en segundo plano aún no están
-              implementados.
+              {availability.reason}
+              {Platform.OS !== 'android'
+                ? ' En iOS los permisos de ubicación en segundo plano aún no están implementados.'
+                : ''}
             </Text>
           </View>
         ) : (

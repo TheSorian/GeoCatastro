@@ -14,19 +14,17 @@
     "expo-haptics": "~57.0.3",
     "expo-image-picker": "~57.0.13",
     "expo-location": "~57.0.11",
-    "expo-notifications": "~57.0.26",
     "expo-secure-store": "~57.0.4",
     "expo-sharing": "~57.0.15",
     "expo-splash-screen": "~57.0.1",
     "expo-status-bar": "~57.0.1",
-    "expo-task-manager": "~57.0.24",
     "expo-updates": "~57.0.16",
     "expo-web-browser": "^57.0.2",
     "fast-xml-parser": "^5.10.1",
     "react": "19.2.3",
     "react-native": "0.86.2",
     "react-native-safe-area-context": "~5.7.0",
-    "react-native-webview": "^13.16.1"
+    "react-native-webview": "14.0.1"
   },
   "scripts": {
     "start": "expo start",

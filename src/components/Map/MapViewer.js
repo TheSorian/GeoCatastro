@@ -93,6 +93,7 @@ const MapViewer = forwardRef(
           onRenderProcessGone={() => {
             setMapDown(true);
           }}
+          androidLayerType="software"
           javaScriptEnabled={true}
           domStorageEnabled={true}
           mixedContentMode="always"

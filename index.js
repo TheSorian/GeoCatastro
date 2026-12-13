@@ -1,5 +1,5 @@
 import { registerRootComponent } from 'expo';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 
@@ -23,15 +23,34 @@ function BootError({ error }) {
   );
 }
 
-let Root = BootError;
-let bootError = null;
-try {
-  Root = require('./App').default;
-} catch (error) {
-  bootError = error;
-  Root = function FailedBoot() {
-    return <BootError error={bootError} />;
-  };
+let reportBootError = () => {};
+
+function installFatalGuard() {
+  const utils = global.ErrorUtils;
+  if (!utils?.setGlobalHandler) return;
+  utils.setGlobalHandler((error) => {
+    reportBootError(error);
+  });
 }
 
+function Root() {
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    reportBootError = (err) => setError(err instanceof Error ? err : new Error(String(err)));
+    installFatalGuard();
+  }, []);
+
+  if (error) return <BootError error={error} />;
+
+  let AppComponent = null;
+  try {
+    AppComponent = require('./App').default;
+  } catch (err) {
+    return <BootError error={err} />;
+  }
+  return <AppComponent />;
+}
+
+installFatalGuard();
 registerRootComponent(Root);

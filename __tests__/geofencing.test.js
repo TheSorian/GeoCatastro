@@ -10,23 +10,6 @@ jest.mock('expo-file-system', () => ({
   Paths: { cache: '/tmp', document: '/doc' },
 }));
 
-jest.mock('expo-location', () => ({
-  GeofencingEventType: { Enter: 1, Exit: 2 },
-  requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
-  requestBackgroundPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
-  startGeofencingAsync: jest.fn(async () => {}),
-  stopGeofencingAsync: jest.fn(async () => {}),
-}));
-jest.mock('expo-notifications', () => ({
-  scheduleNotificationAsync: jest.fn(async () => 'id'),
-  requestPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
-}));
-jest.mock('expo-task-manager', () => ({
-  isTaskDefined: () => true,
-  defineTask: jest.fn(),
-  isTaskRegisteredAsync: async () => false,
-}));
-
 const mockStore = {};
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async (k) => (k in mockStore ? mockStore[k] : null)),
@@ -45,8 +28,12 @@ const {
 } = require('../src/services/geofencing/geofenceService');
 
 describe('getGeofenceAvailability', () => {
-  test('en Android está disponible', () => {
-    expect(getGeofenceAvailability()).toEqual({ available: true, reason: '' });
+  test('en Android está desactivada mientras el arranque no sea estable', () => {
+    expect(getGeofenceAvailability()).toEqual({
+      available: false,
+      reason:
+        'Las alertas de llegada están desactivadas en esta versión para que la app pueda arrancar.',
+    });
   });
 });
 
