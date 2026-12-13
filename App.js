@@ -45,6 +45,7 @@ import { initObservability } from './src/services/observability/sentry';
 import SettingsModal from './src/components/Modals/SettingsModal';
 import RecentParcelsModal from './src/components/Modals/RecentParcelsModal';
 import GeofenceModal from './src/components/Modals/GeofenceModal';
+import OnboardingOverlay from './src/components/Onboarding/OnboardingOverlay';
 import CompareParcelsModal from './src/components/Modals/CompareParcelsModal';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -251,6 +252,9 @@ function GeoCatastroApp() {
       edges={['left', 'right']}
     >
       <StatusBar barStyle={colors.statusBarStyle} translucent backgroundColor="transparent" />
+
+      {/* Onboarding de primera vez (una sola, se puede saltar) */}
+      <OnboardingOverlay />
 
       {/* 1. Barra Superior: Buscador O Panel de Medición */}
       {!measurement.measureMode ? (
