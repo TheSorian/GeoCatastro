@@ -131,6 +131,7 @@ const SearchBar = ({
             size={compact ? 'sm' : 'md'}
             onPress={onOpenRusticModal}
             accessibilityLabel="Búsqueda rústica por polígono y parcela"
+            style={styles.headerChip}
           />
           <Chip
             icon="favorite"
@@ -139,6 +140,7 @@ const SearchBar = ({
             size={compact ? 'sm' : 'md'}
             onPress={onOpenFavoritesModal}
             accessibilityLabel="Abrir favoritos"
+            style={styles.headerChip}
           />
           <IconButton
             icon="settings"
@@ -349,6 +351,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   settingsBtn: { flexShrink: 0 },
+  // Chip fija alignSelf: flex-start; en una fila eso lo deja arriba del todo.
+  headerChip: { alignSelf: 'center', height: 36, justifyContent: 'center' },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   inputBox: {
     flex: 1,

@@ -8,6 +8,7 @@
  */
 
 import React from 'react';
+import fs from 'fs';
 import { render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -86,5 +87,10 @@ describe('botones del mapa', () => {
     render(<Fab icon="gps" caption="En vivo" onPress={jest.fn()} />);
     expect(screen.getByText('En vivo')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'En vivo' })).toBeTruthy();
+  });
+
+  test('el mapa no añade controles de zoom que se solapan con la botonera', () => {
+    const template = fs.readFileSync('src/components/Map/mapTemplate.js', 'utf8');
+    expect(template).not.toMatch(/L\.control\.zoom/);
   });
 });

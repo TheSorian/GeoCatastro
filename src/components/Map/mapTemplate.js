@@ -132,7 +132,8 @@ export const getLeafletHtml = () => `
       minZoom: 5
     }).setView([40.4168, -3.7038], 16);
 
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    // Sin control de zoom: en móvil se navega con gestos y el control
+    // quedaba tapado por la botonera flotante abajo a la derecha.
 
     var currentPnoaHistYear = 'PNOA2010';
     function buildPnoaHistLayer(year) {
