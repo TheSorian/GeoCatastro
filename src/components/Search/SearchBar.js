@@ -8,11 +8,20 @@ import {
   ScrollView,
   FlatList,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../utils/theme';
 import { Button, Chip, EmptyState, Icon, IconButton, ListRow, SectionHeader } from '../../design';
 import { ELEVATION, RADIUS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '../../design/tokens';
+
+/** Devuelve el modo de la cabecera según el ancho disponible. */
+export function getHeaderLayout(width) {
+  return {
+    compact: width < 430,
+    hideTitle: width < 380,
+  };
+}
 
 const REGIONS = [
   { key: 'ES', label: 'Estado' },
@@ -65,7 +74,12 @@ const SearchBar = ({
   onOpenRecentModal,
 }) => {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { colors } = useAppTheme();
+
+  // La cabecera tiene que caber en móviles estrechos: con el título a 18 px y
+  // los chips grandes, el botón de ajustes se salía del contenedor.
+  const { compact, hideTitle } = getHeaderLayout(width);
 
   const isRCInput = useMemo(() => {
     const clean = (query || '').trim().toUpperCase();
@@ -82,6 +96,7 @@ const SearchBar = ({
         ELEVATION.md,
         {
           top: Math.max(insets.top + SPACING.sm, 12),
+          padding: compact ? SPACING.sm : SPACING.md,
           backgroundColor: colors.surface,
           borderColor: colors.border,
           borderWidth: colors.mode === 'contrast' ? 1.5 : StyleSheet.hairlineWidth,
@@ -90,11 +105,22 @@ const SearchBar = ({
     >
       {/* Cabecera */}
       <View style={styles.header}>
-        <View style={styles.brand}>
+        <View style={[styles.brand, compact && styles.brandCompact]}>
           <View style={[styles.logoBubble, { backgroundColor: colors.primaryBg }]}>
             <Icon name="logo" size={18} color={colors.primary} />
           </View>
-          <Text style={[TYPOGRAPHY.heading, { color: colors.text }]}>GeoCatastro</Text>
+          {!hideTitle && (
+            <Text
+              numberOfLines={1}
+              style={[
+                TYPOGRAPHY.heading,
+                styles.brandTitle,
+                { color: colors.text, fontSize: compact ? 16 : 18 },
+              ]}
+            >
+              GeoCatastro
+            </Text>
+          )}
         </View>
 
         <View style={styles.headerActions}>
@@ -102,6 +128,7 @@ const SearchBar = ({
             icon="parcelRustic"
             label="Rústica"
             tone="primary"
+            size={compact ? 'sm' : 'md'}
             onPress={onOpenRusticModal}
             accessibilityLabel="Búsqueda rústica por polígono y parcela"
           />
@@ -109,16 +136,18 @@ const SearchBar = ({
             icon="favorite"
             label="Favoritos"
             tone="warning"
+            size={compact ? 'sm' : 'md'}
             onPress={onOpenFavoritesModal}
             accessibilityLabel="Abrir favoritos"
           />
           <IconButton
             icon="settings"
-            size={36}
+            size={TOUCH_TARGET}
             iconSize={20}
             variant="surface"
             onPress={onOpenSettingsModal}
             accessibilityLabel="Ajustes"
+            style={styles.settingsBtn}
           />
         </View>
       </View>
@@ -296,15 +325,30 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: SPACING.sm,
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  brandCompact: { gap: SPACING.xs },
+  brandTitle: { flexShrink: 1 },
   logoBubble: {
     width: 30,
     height: 30,
     borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    flexShrink: 0,
+  },
+  settingsBtn: { flexShrink: 0 },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   inputBox: {
     flex: 1,

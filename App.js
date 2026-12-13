@@ -362,12 +362,14 @@ function GeoCatastroApp() {
 
         <Fab
           icon="crosshair"
+          caption="Ubicación"
           onPress={liveLoc.centerOnUser}
           accessibilityLabel="Centrar en mi ubicación"
         />
 
         <Fab
           icon={liveLoc.isLiveTracking ? 'compass' : 'gps'}
+          caption="En vivo"
           active={liveLoc.isLiveTracking}
           onPress={liveLoc.toggleLiveTracking}
           accessibilityLabel={
@@ -627,9 +629,9 @@ const styles = StyleSheet.create({
   },
   mapButtonsStack: {
     position: 'absolute',
-    right: 14,
+    right: 12,
     zIndex: 90,
-    gap: 10,
+    gap: 6,
     alignItems: 'center',
   },
   __unusedFloatingToolBtn: {

@@ -183,7 +183,8 @@ const MeasurePanel = ({
           size="sm"
           onPress={onOpenSaveModal}
           disabled={!hasPoints || isWalkingRecording}
-          style={styles.flex}
+          style={[styles.flex, styles.compactBtn]}
+          textStyle={styles.compactBtnText}
         />
         <Button
           title="Historial"
@@ -192,7 +193,8 @@ const MeasurePanel = ({
           variant="secondary"
           onPress={onOpenSavedModal}
           disabled={isWalkingRecording}
-          style={styles.flex}
+          style={[styles.flex, styles.compactBtn]}
+          textStyle={styles.compactBtnText}
         />
         <Button
           title="Exportar"
@@ -201,7 +203,8 @@ const MeasurePanel = ({
           variant="secondary"
           onPress={() => setShowExportPicker((v) => !v)}
           disabled={!hasPoints || isWalkingRecording}
-          style={styles.flex}
+          style={[styles.flex, styles.compactBtn]}
+          textStyle={styles.compactBtnText}
         />
         <IconButton
           icon="import"
@@ -267,6 +270,9 @@ const styles = StyleSheet.create({
   actionsRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   secondaryRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
   flex: { flex: 1 },
+  // Con cuatro controles en una fila, el padding por defecto recorta las etiquetas.
+  compactBtn: { paddingHorizontal: SPACING.xs },
+  compactBtnText: { fontSize: 12 },
   exportRow: {
     borderRadius: RADIUS.md,
     borderWidth: StyleSheet.hairlineWidth,

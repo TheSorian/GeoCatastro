@@ -96,7 +96,8 @@ export const ICONS = {
   compare: 'compare-horizontal',
   backup: 'database-arrow-up-outline',
   restore: 'database-arrow-down-outline',
-  gps: 'crosshairs-gps',
+  // `crosshair` = centrar en la propia ubicación (blanco); `gps` = seguir en vivo (flecha).
+  gps: 'navigation',
   snap: 'magnet-on',
   import: 'import',
   export: 'export',
