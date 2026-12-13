@@ -28,8 +28,8 @@ jobs:
       - name: Instalar dependencias
         run: npm ci || npm install
 
-      - name: Lint
-        run: npm run lint -- --max-warnings=-1
+      - name: Lint (falla con errores; los avisos heredados no bloquean)
+        run: npm run lint
 
       - name: Comprobar formato
         run: npm run format:check
