@@ -14,7 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import SearchBar, { getHeaderLayout } from '../../src/components/Search/SearchBar';
 import { ICONS } from '../../src/design/icons';
-import Fab from '../../src/design/components/Fab';
+import Icon from '../../src/design/components/Icon';
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => {}),
@@ -83,10 +83,11 @@ describe('botones del mapa', () => {
     expect(ICONS.crosshair).not.toBe(ICONS.gps);
   });
 
-  test('el Fab muestra una etiqueta legible cuando recibe caption', () => {
-    render(<Fab icon="gps" caption="En vivo" onPress={jest.fn()} />);
-    expect(screen.getByText('En vivo')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'En vivo' })).toBeTruthy();
+  test('seguimiento en vivo usa una brújula con la N bajo la aguja', () => {
+    expect(ICONS.gps).toBe('compassLive');
+    render(<Icon name="gps" size={22} />);
+    expect(screen.getByText('N')).toBeTruthy();
+    expect(screen.getByText('icon:navigation')).toBeTruthy();
   });
 
   test('el mapa no añade controles de zoom que se solapan con la botonera', () => {

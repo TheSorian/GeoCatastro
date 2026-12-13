@@ -362,14 +362,12 @@ function GeoCatastroApp() {
 
         <Fab
           icon="crosshair"
-          caption="Ubicación"
           onPress={liveLoc.centerOnUser}
           accessibilityLabel="Centrar en mi ubicación"
         />
 
         <Fab
           icon={liveLoc.isLiveTracking ? 'compass' : 'gps'}
-          caption="En vivo"
           active={liveLoc.isLiveTracking}
           onPress={liveLoc.toggleLiveTracking}
           accessibilityLabel={

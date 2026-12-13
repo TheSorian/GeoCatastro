@@ -96,8 +96,9 @@ export const ICONS = {
   compare: 'compare-horizontal',
   backup: 'database-arrow-up-outline',
   restore: 'database-arrow-down-outline',
-  // `crosshair` = centrar en la propia ubicación (blanco); `gps` = seguir en vivo (flecha).
-  gps: 'navigation',
+  // `crosshair` = centrar en la propia ubicación (blanco); `gps` = seguir en vivo
+  // (aguja de brújula con la «N» debajo, compuesta en Icon.js).
+  gps: 'compassLive',
   snap: 'magnet-on',
   import: 'import',
   export: 'export',

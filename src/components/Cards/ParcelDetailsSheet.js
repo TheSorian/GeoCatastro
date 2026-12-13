@@ -270,15 +270,17 @@ const ParcelDetailsSheet = ({
             />
           )}
 
-          {/* Acciones principales */}
+          {/* Acción principal a todo el ancho: antes se cortaba el texto («Ver e.») */}
+          <Button
+            title={fichaLabel}
+            icon="document"
+            onPress={openFicha}
+            fullWidth
+            style={styles.actionMain}
+          />
+
+          {/* Acciones secundarias */}
           <View style={styles.actionsRow}>
-            <Button
-              title={fichaLabel}
-              icon="document"
-              onPress={openFicha}
-              fullWidth
-              style={styles.actionMain}
-            />
             {subparcels.length > 1 && (
               <Button
                 title={showSubparcels ? 'Ocultar' : 'Inmuebles'}
@@ -292,6 +294,7 @@ const ParcelDetailsSheet = ({
                 }}
               />
             )}
+            <View style={styles.actionsSpacer} />
             <IconButton
               icon="pin"
               variant="surface"
@@ -475,9 +478,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
-    marginTop: SPACING.lg,
+    marginTop: SPACING.sm,
   },
-  actionMain: { flex: 1 },
+  actionsSpacer: { flex: 1 },
+  actionMain: { marginTop: SPACING.lg },
   subparcelsWrap: { flex: 1, marginTop: SPACING.sm },
   filterRow: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.sm },
   segmented: { alignSelf: 'stretch' },
