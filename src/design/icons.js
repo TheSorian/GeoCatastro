@@ -1,108 +1,90 @@
 /**
- * Iconografía centralizada de GeoCatastro.
+ * Iconografía de GeoCatastro.
  *
- * Regla: ningún componente debe importar `@expo/vector-icons` directamente
- * para un icono de interfaz. Se usa `<Icon name="parcel" />` y este módulo
- * decide la familia y el glifo.
- *
- * - MaterialCommunityIcons para todo lo catastral / GIS / acciones.
- * - Ionicons queda reservado para navegación si hace falta.
- *
- * Los emojis que queden en HTML inyectado dentro de portales externos
- * (`injectedScripts.js`) no pasan por aquí: no son chrome de la app.
+ * Los glifos son caracteres del sistema, no una fuente embebida.
+ * @expo/vector-icons carga un .ttf grande al arrancar y en Android
+ * eso cierra la app en el splash.
  */
 
-export { default as MaterialCommunityIcons } from '@expo/vector-icons/MaterialCommunityIcons';
-
-/** Mapa semántico → glifo de MaterialCommunityIcons. */
+/** Mapa semántico → carácter. */
 export const ICONS = {
-  // Marca y navegación
-  logo: 'map-marker-radius',
-  search: 'magnify',
-  close: 'close',
-  back: 'chevron-left',
-  chevronRight: 'chevron-right',
-  chevronDown: 'chevron-down',
-  more: 'dots-horizontal',
+  logo: '◉',
+  search: '⌕',
+  close: '✕',
+  back: '‹',
+  chevronRight: '›',
+  chevronDown: '⌄',
+  more: '…',
 
-  // Parcela y catastro
-  parcel: 'vector-square',
-  parcelRustic: 'grass',
-  land: 'terrain',
-  building: 'office-building',
-  house: 'home-variant',
-  map: 'map-outline',
-  layers: 'layers-triple',
-  pin: 'map-marker',
-  crosshair: 'crosshairs-gps',
-  compass: 'compass-outline',
-  ruler: 'ruler-square',
-  area: 'shape-polygon-plus',
-  perimeter: 'vector-polyline',
-  walk: 'walk',
-  satellite: 'satellite-variant',
-  photo: 'camera',
-  gallery: 'image-multiple-outline',
+  parcel: '▢',
+  parcelRustic: '🌿',
+  land: '⛰',
+  building: '⌂',
+  house: '⌂',
+  map: '🗺',
+  layers: '☰',
+  pin: '📍',
+  crosshair: '⊕',
+  compass: '◎',
+  ruler: '📏',
+  area: '⬠',
+  perimeter: '∿',
+  walk: '🚶',
+  satellite: '🛰',
+  photo: '📷',
+  gallery: '🖼',
 
-  // Fichas y documentos
-  document: 'file-document-outline',
-  pdf: 'file-pdf-box',
-  portal: 'web',
-  share: 'share-variant',
-  copy: 'content-copy',
-  download: 'download',
-  print: 'printer-outline',
+  document: '📄',
+  pdf: 'PDF',
+  portal: '🌐',
+  share: '↗',
+  copy: '⧉',
+  download: '↓',
+  print: '⎙',
 
-  // Acciones
-  favorite: 'star',
-  favoriteOutline: 'star-outline',
-  save: 'content-save-outline',
-  edit: 'pencil',
-  delete: 'trash-can-outline',
-  add: 'plus',
-  remove: 'minus',
-  check: 'check',
-  undo: 'undo-variant',
-  refresh: 'refresh',
-  filter: 'filter-variant',
+  favorite: '★',
+  favoriteOutline: '☆',
+  save: '💾',
+  edit: '✎',
+  delete: '⌫',
+  add: '+',
+  remove: '−',
+  check: '✓',
+  undo: '↺',
+  refresh: '↻',
+  filter: '▾',
 
-  // Estado y feedback
-  info: 'information-outline',
-  success: 'check-circle-outline',
-  warning: 'alert-outline',
-  error: 'alert-circle-outline',
-  loading: 'loading',
-  offline: 'cloud-off-outline',
-  online: 'cloud-check-outline',
+  info: 'i',
+  success: '✓',
+  warning: '!',
+  error: '!',
+  loading: '…',
+  offline: '⊘',
+  online: '●',
 
-  // Ajustes
-  settings: 'cog-outline',
-  notification: 'bell-ring-outline',
-  lock: 'lock-outline',
-  pallet: 'pallet',
-  theme: 'theme-light-dark',
-  dark: 'weather-night',
-  light: 'white-balance-sunny',
-  contrast: 'contrast-circle',
-  security: 'shield-lock-outline',
-  location: 'map-marker-account-outline',
-  update: 'update',
+  settings: '⚙',
+  notification: '🔔',
+  lock: '🔒',
+  pallet: '▦',
+  theme: '◐',
+  dark: '☾',
+  light: '☀',
+  contrast: '◑',
+  security: '⛨',
+  location: '📍',
+  update: '↻',
 
-  // Medición / datos
-  measure: 'tape-measure',
-  measurement: 'vector-polyline',
-  stats: 'chart-box-outline',
-  history: 'history',
-  compare: 'compare-horizontal',
-  backup: 'database-arrow-up-outline',
-  restore: 'database-arrow-down-outline',
-  gps: 'crosshairs-gps',
-  snap: 'magnet-on',
-  import: 'import',
-  export: 'export',
+  measure: '📏',
+  measurement: '∿',
+  stats: '▤',
+  history: '◷',
+  compare: '⇄',
+  backup: '↑',
+  restore: '↓',
+  gps: '⊕',
+  snap: '🧲',
+  import: '↓',
+  export: '↑',
 };
 
-/**
- * Icono por defecto del estado vacío / placeholder.
- */
-export const EMPTY_ICON = 'map-search-outline';
+export const EMPTY_ICON = 'map';

@@ -1,24 +1,20 @@
 import React from 'react';
-import { MaterialCommunityIcons, ICONS } from '../icons';
+import { Text } from 'react-native';
+import { ICONS } from '../icons';
 
 /**
- * Icono semántico de GeoCatastro.
- *
- * @param {string} name  clave de ICONS (o glifo directo si no existe la clave)
- * @param {number} size  tamaño en px (usar ICON_SIZE)
- * @param {string} color color del glifo (normalmente `colors.text`)
+ * Icono semántico. Usa un carácter del sistema para no cargar fuentes
+ * embebidas durante el arranque.
  */
-export default function Icon({ name, size = 20, color = '#111111', style, ...rest }) {
-  const glyph = ICONS[name] || name || 'help-circle-outline';
+export default function Icon({ name, size = 20, color = '#111111', style }) {
+  const glyph = ICONS[name] || '•';
   return (
-    <MaterialCommunityIcons
-      name={glyph}
-      size={size}
-      color={color}
-      style={style}
+    <Text
+      style={[{ fontSize: Math.max(12, size - 4), color, lineHeight: size + 2 }, style]}
       importantForAccessibility="no"
       accessibilityElementsHidden
-      {...rest}
-    />
+    >
+      {glyph}
+    </Text>
   );
 }

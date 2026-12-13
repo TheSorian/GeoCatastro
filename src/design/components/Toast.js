@@ -9,7 +9,6 @@ import React, {
 } from 'react';
 import { Animated, StyleSheet, Text, View, Pressable, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { useAppTheme } from '../../utils/theme';
 import { ELEVATION, RADIUS, SPACING, TYPOGRAPHY } from '../tokens';
 import Icon from './Icon';
@@ -24,13 +23,6 @@ import { registerNotifier } from '../notify';
 const ToastContext = createContext({ show: () => {}, hide: () => {} });
 
 export const useToast = () => useContext(ToastContext);
-
-const VARIANTS = {
-  info: { icon: 'info', haptic: Haptics.NotificationFeedbackType.Success },
-  success: { icon: 'success', haptic: Haptics.NotificationFeedbackType.Success },
-  warning: { icon: 'warning', haptic: Haptics.NotificationFeedbackType.Warning },
-  error: { icon: 'error', haptic: Haptics.NotificationFeedbackType.Error },
-};
 
 export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null);
@@ -57,9 +49,6 @@ export function ToastProvider({ children }) {
         Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }),
         Animated.timing(translateY, { toValue: 0, duration: 200, useNativeDriver: true }),
       ]).start();
-
-      const feedback = VARIANTS[variant]?.haptic || VARIANTS.info.haptic;
-      Haptics.notificationAsync(feedback).catch(() => {});
 
       const duration = options.duration ?? (variant === 'error' ? 4200 : 2800);
       timerRef.current = setTimeout(hide, duration);

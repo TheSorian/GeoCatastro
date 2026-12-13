@@ -1,6 +1,5 @@
 import React from 'react';
 import { Pressable, Text, ActivityIndicator, StyleSheet, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { useAppTheme } from '../../utils/theme';
 import { RADIUS, TYPOGRAPHY, CONTROL_HEIGHTS, SPACING } from '../tokens';
 import Icon from './Icon';
@@ -24,7 +23,6 @@ export default function Button({
   disabled = false,
   loading = false,
   fullWidth = false,
-  haptic = true,
   style,
   textStyle,
   accessibilityLabel,
@@ -36,9 +34,6 @@ export default function Button({
 
   const handlePress = (event) => {
     if (isDisabled) return;
-    if (haptic) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    }
     onPress?.(event);
   };
 

@@ -18,19 +18,6 @@ import ConfirmDialog from '../../src/design/components/ConfirmDialog';
 import EmptyState from '../../src/design/components/EmptyState';
 import Toast, { ToastProvider, useToast } from '../../src/design/components/Toast';
 
-jest.mock('expo-haptics', () => ({
-  impactAsync: jest.fn(async () => {}),
-  notificationAsync: jest.fn(async () => {}),
-  selectionAsync: jest.fn(async () => {}),
-  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
-  NotificationFeedbackType: { Success: 'success', Error: 'error', Warning: 'warning' },
-}));
-
-jest.mock('expo-font', () => ({
-  isLoaded: () => true,
-  loadAsync: jest.fn(async () => {}),
-}));
-
 describe('Button', () => {
   test('llama a onPress al pulsar y expone su etiqueta', () => {
     const onPress = jest.fn();
