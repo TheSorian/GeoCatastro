@@ -36,7 +36,7 @@ module.exports = {
         '^@expo/vector-icons$': '<rootDir>/__mocks__/vectorIconsMock.js',
       },
       transformIgnorePatterns: [
-        'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-native-svg|react-native-reanimated|react-native-worklets|react-native-gesture-handler|@react-native-async-storage)/)',
+        'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|expo(nent)?|expo-.*|@expo(nent)?/.*|@expo-google-fonts/.*|react-native-svg|react-native-reanimated|react-native-worklets|react-native-gesture-handler|@react-native-async-storage)/)',
       ],
     },
   ],

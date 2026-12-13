@@ -24,7 +24,6 @@ export function useCadastreSearch({
   const [subparcels, setSubparcels] = useState([]);
   const [selectedSubparcel, setSelectedSubparcel] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState('ES');
-  const [subparcelFilter, setSubparcelFilter] = useState('');
 
   const [favoritesList, setFavoritesList] = useState([]);
   const [showFavoritesOnMap, setShowFavoritesOnMap] = useState(true);
@@ -142,7 +141,6 @@ export function useCadastreSearch({
       setLoading(true);
       setSubparcels([]);
       setSelectedSubparcel(null);
-      setSubparcelFilter('');
       onResetSheet?.();
 
       const detectedRegion =
@@ -548,8 +546,6 @@ export function useCadastreSearch({
     setSelectedSubparcel,
     selectedRegion,
     changeRegion,
-    subparcelFilter,
-    setSubparcelFilter,
     favoritesList,
     showFavoritesOnMap,
     setShowFavoritesOnMap,

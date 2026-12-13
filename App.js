@@ -509,8 +509,6 @@ function GeoCatastroApp() {
         setShowSubparcels={setShowSubparcels}
         selectedSubparcel={cadastre.selectedSubparcel}
         setSelectedSubparcel={cadastre.setSelectedSubparcel}
-        subparcelFilter={cadastre.subparcelFilter}
-        setSubparcelFilter={cadastre.setSubparcelFilter}
         selectedRegion={cadastre.selectedRegion}
         onChangeRegion={cadastre.changeRegion}
         isCurrentFavorite={cadastre.isCurrentFavorite}
