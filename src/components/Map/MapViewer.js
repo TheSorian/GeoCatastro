@@ -87,4 +87,6 @@ const styles = StyleSheet.create({
   },
 });
 
+MapViewer.displayName = 'MapViewer';
+
 export default memo(MapViewer);

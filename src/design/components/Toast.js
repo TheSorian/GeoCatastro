@@ -78,6 +78,24 @@ export function ToastProvider({ children }) {
   );
 }
 
+/**
+ * Toast "suelto" para previews y tests. En la app real se usa
+ * `useToast()` dentro de `ToastProvider`.
+ */
+export default function Toast({ visible, message, title, type = 'info', onClose }) {
+  const opacity = useRef(new Animated.Value(1)).current;
+  const translateY = useRef(new Animated.Value(0)).current;
+  if (!visible) return null;
+  return (
+    <ToastView
+      toast={{ message, title, variant: type }}
+      opacity={opacity}
+      translateY={translateY}
+      onClose={onClose || (() => {})}
+    />
+  );
+}
+
 function ToastView({ toast, opacity, translateY, onClose }) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
