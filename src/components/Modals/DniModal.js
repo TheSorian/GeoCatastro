@@ -31,7 +31,12 @@ const DniModal = ({ visible, onClose, dniInput, setDniInput, onSaveDni }) => {
       testID="dni-modal"
     >
       <View style={styles.content}>
-        <View style={[styles.infoBox, { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder }]}>
+        <View
+          style={[
+            styles.infoBox,
+            { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
+          ]}
+        >
           <Icon name="lock" size={18} color={colors.primary} />
           <Text style={[TYPOGRAPHY.caption, styles.infoText, { color: colors.textSecondary }]}>
             Se guarda cifrado en el dispositivo con Expo SecureStore y solo se usa para
@@ -40,7 +45,10 @@ const DniModal = ({ visible, onClose, dniInput, setDniInput, onSaveDni }) => {
         </View>
 
         <TextInput
-          style={[styles.input, { borderColor: colors.primary, backgroundColor: colors.inputBg, color: colors.text }]}
+          style={[
+            styles.input,
+            { borderColor: colors.primary, backgroundColor: colors.inputBg, color: colors.text },
+          ]}
           placeholder="Ej: 12345678Z"
           placeholderTextColor={colors.textMuted}
           value={dniInput}

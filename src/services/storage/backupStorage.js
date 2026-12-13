@@ -125,7 +125,10 @@ export const restoreUnifiedBackup = async () => {
     try {
       backupData = JSON.parse(jsonStr);
     } catch (e) {
-      Alert.alert('Archivo no válido', 'El archivo seleccionado no contiene un formato JSON válido.');
+      Alert.alert(
+        'Archivo no válido',
+        'El archivo seleccionado no contiene un formato JSON válido.'
+      );
       return { success: false };
     }
 

@@ -53,7 +53,9 @@ const MeasurePanel = ({
   const canCloseShape = pointsCount >= 3;
 
   const mainValue =
-    measureMode === 'distance' ? formatDistance(measureStats?.distance) : formatArea(measureStats?.area);
+    measureMode === 'distance'
+      ? formatDistance(measureStats?.distance)
+      : formatArea(measureStats?.area);
 
   return (
     <View
@@ -86,9 +88,15 @@ const MeasurePanel = ({
       </View>
 
       {/* Cifra principal */}
-      <View style={[styles.display, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+      <View
+        style={[styles.display, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+      >
         <View style={styles.displayHeader}>
-          <Icon name={measureMode === 'distance' ? 'ruler' : 'area'} size={18} color={colors.primary} />
+          <Icon
+            name={measureMode === 'distance' ? 'ruler' : 'area'}
+            size={18}
+            color={colors.primary}
+          />
           <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>
             {measureMode === 'distance' ? 'DISTANCIA' : 'SUPERFICIE'}
           </Text>
@@ -154,7 +162,9 @@ const MeasurePanel = ({
           icon="snap"
           active={snapEnabled}
           onPress={toggleSnap}
-          accessibilityLabel={snapEnabled ? 'Desactivar imán de vértices' : 'Activar imán de vértices'}
+          accessibilityLabel={
+            snapEnabled ? 'Desactivar imán de vértices' : 'Activar imán de vértices'
+          }
         />
         <IconButton
           icon="delete"
@@ -205,7 +215,12 @@ const MeasurePanel = ({
       </View>
 
       {showExportPicker && hasPoints && (
-        <View style={[styles.exportRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.exportRow,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+          ]}
+        >
           <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>FORMATO DE SALIDA</Text>
           <View style={styles.exportChips}>
             {EXPORT_FORMATS.map((fmt) => (

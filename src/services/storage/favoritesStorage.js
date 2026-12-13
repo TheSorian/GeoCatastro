@@ -40,9 +40,8 @@ export const getFavoriteByRef = async (refCat) => {
     const current = await getFavorites();
     const clean = String(refCat).trim();
     return (
-      current.find(
-        (item) => item.id === clean || item.refCat === clean || item.ref20 === clean
-      ) || null
+      current.find((item) => item.id === clean || item.refCat === clean || item.ref20 === clean) ||
+      null
     );
   } catch (e) {
     return null;

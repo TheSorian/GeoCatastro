@@ -140,7 +140,13 @@ export default function ModalSheet({
   if (!visible) return null;
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={requestClose} statusBarTranslucent>
+    <Modal
+      visible
+      transparent
+      animationType="none"
+      onRequestClose={requestClose}
+      statusBarTranslucent
+    >
       <View style={styles.root} testID={testID}>
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: backdropOpacity }]}>
           <Pressable
@@ -187,7 +193,10 @@ export default function ModalSheet({
               <Pressable
                 onPress={requestClose}
                 hitSlop={10}
-                style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+                style={[
+                  styles.closeBtn,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                ]}
                 accessibilityLabel="Cerrar"
                 accessibilityRole="button"
               >
@@ -234,5 +243,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   content: { flex: 1 },
-  footer: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, borderTopWidth: StyleSheet.hairlineWidth },
+  footer: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
 });

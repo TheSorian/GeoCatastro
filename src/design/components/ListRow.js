@@ -45,7 +45,11 @@ export default function ListRow({
     >
       {!!icon && (
         <View style={styles.iconWrap}>
-          <Icon name={icon} size={20} color={iconColor || (selected ? colors.primary : colors.textSecondary)} />
+          <Icon
+            name={icon}
+            size={20}
+            color={iconColor || (selected ? colors.primary : colors.textSecondary)}
+          />
         </View>
       )}
 
@@ -56,7 +60,10 @@ export default function ListRow({
           </Text>
         )}
         {!!subtitle && (
-          <Text numberOfLines={2} style={[TYPOGRAPHY.caption, { color: colors.textMuted, marginTop: 2 }]}>
+          <Text
+            numberOfLines={2}
+            style={[TYPOGRAPHY.caption, { color: colors.textMuted, marginTop: 2 }]}
+          >
             {subtitle}
           </Text>
         )}

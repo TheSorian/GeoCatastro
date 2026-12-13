@@ -19,7 +19,10 @@ export const checkAppUpdate = async (currentVersion, manual = false) => {
     );
     if (!response.ok) {
       if (manual) {
-        Alert.alert('Comprobación de versión', 'No se pudo consultar la última versión disponible.');
+        Alert.alert(
+          'Comprobación de versión',
+          'No se pudo consultar la última versión disponible.'
+        );
       }
       return;
     }
@@ -55,10 +58,7 @@ export const checkAppUpdate = async (currentVersion, manual = false) => {
         ]
       );
     } else if (manual) {
-      Alert.alert(
-        'App Actualizada',
-        `Ya tienes instalada la última versión (v${currentVersion}).`
-      );
+      Alert.alert('App Actualizada', `Ya tienes instalada la última versión (v${currentVersion}).`);
     }
   } catch (e) {
     if (manual) {

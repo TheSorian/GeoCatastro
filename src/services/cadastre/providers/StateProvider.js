@@ -19,7 +19,9 @@ export class StateProvider {
    * Obtiene los detalles completos de la parcela/inmuebles (Consulta_DNPRC).
    */
   async fetchFullParcelDetails(refCat, lat, lon, _userDni = '', signal) {
-    const clean14 = String(refCat || '').trim().substring(0, 14);
+    const clean14 = String(refCat || '')
+      .trim()
+      .substring(0, 14);
     const urlDNPRC = `https://ovc.catastro.meh.es/ovcservweb/OVCSWLocalizacionRC/OVCCallejero.asmx/Consulta_DNPRC?Provincia=&Municipio=&RC=${clean14}`;
     const response = await fetch(urlDNPRC, signal ? { signal } : undefined);
     const xmlData = await response.text();
@@ -75,7 +77,8 @@ export class StateProvider {
           ? `${dirObj.tv || ''} ${dirObj.nv || ''} ${dirObj.pnp || ''}`.trim()
           : '';
         if (!street && rurObj?.npa) {
-          street = `${rurObj.npa} (Pol. ${rurObj.cpp?.cpo || ''} · Parc. ${rurObj.cpp?.cpa || ''})`.trim();
+          street =
+            `${rurObj.npa} (Pol. ${rurObj.cpp?.cpo || ''} · Parc. ${rurObj.cpp?.cpa || ''})`.trim();
         }
 
         const muni = dtObj?.nm || '';
@@ -92,7 +95,8 @@ export class StateProvider {
         const streetPrefix = street ? `[${street}] ` : '';
         const extra = [itemSup, itemUso ? `(${itemUso})` : ''].filter(Boolean).join(' ');
         const interiorDesc =
-          streetPrefix + [lointStr || 'Inmueble / Parcela Principal', extra].filter(Boolean).join(' · ');
+          streetPrefix +
+          [lointStr || 'Inmueble / Parcela Principal', extra].filter(Boolean).join(' · ');
 
         if (index === 0) {
           mainAddress = [street, muni ? `${muni}${prov ? ` (${prov})` : ''}` : '', cp]
@@ -147,7 +151,11 @@ export class StateProvider {
         const lcd = u?.lcd;
         if (!stl && !lcd) return;
         const loint = u?.dt?.lourb?.loint || {};
-        const door = [loint.es ? `Esc. ${loint.es}` : '', loint.pt ? `Pl. ${loint.pt}` : '', loint.pu ? `Puerta ${loint.pu}` : '']
+        const door = [
+          loint.es ? `Esc. ${loint.es}` : '',
+          loint.pt ? `Pl. ${loint.pt}` : '',
+          loint.pu ? `Puerta ${loint.pu}` : '',
+        ]
           .filter(Boolean)
           .join(', ');
         unidadesConstructivas.push({
@@ -252,7 +260,9 @@ export class StateProvider {
   }
 
   async getCoordsFromRC(rc) {
-    const clean14 = String(rc || '').trim().substring(0, 14);
+    const clean14 = String(rc || '')
+      .trim()
+      .substring(0, 14);
     const url = `https://ovc.catastro.meh.es/ovcservweb/OVCSWLocalizacionRC/OVCCoordenadas.asmx/Consulta_CPMRC?Provincia=&Municipio=&SRS=EPSG:4326&RC=${clean14}`;
     const response = await fetch(url);
     const xmlData = await response.text();
@@ -276,7 +286,16 @@ export class StateProvider {
     return { found: false };
   }
 
-  async openOfficialFicha(refCat, delCode, munCode, _parCode, _subareaCode, _polCode, _userDni, isRustic = false) {
+  async openOfficialFicha(
+    refCat,
+    delCode,
+    munCode,
+    _parCode,
+    _subareaCode,
+    _polCode,
+    _userDni,
+    isRustic = false
+  ) {
     try {
       const cleanRef = String(refCat || '').trim();
       let url = '';
@@ -302,7 +321,9 @@ export class StateProvider {
 
   async fetchParcelGeometry(refCat, lat, lon) {
     try {
-      let clean14 = String(refCat || '').trim().substring(0, 14);
+      let clean14 = String(refCat || '')
+        .trim()
+        .substring(0, 14);
       if (!clean14 && lat && lon) {
         const res = await this.fetchParcelByCoords(lat, lon);
         if (res && res.found && res.ref) {
@@ -364,7 +385,9 @@ export class StateProvider {
 
   async getMunicipios(provincia) {
     try {
-      const provClean = String(provincia || '').trim().toUpperCase();
+      const provClean = String(provincia || '')
+        .trim()
+        .toUpperCase();
       if (!provClean) return [];
 
       const cacheKey = `municipios_ES_${provClean}`;

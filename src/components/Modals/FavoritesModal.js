@@ -25,7 +25,14 @@ import PhotoViewerModal from './PhotoViewerModal';
  * confirmaciones propias, toasts en lugar de Alert informativo y
  * tarjetas legibles con acciones de 44 px.
  */
-const FavoritesModal = ({ visible, onClose, onSelectFavorite, onEditFavorite, onDataRestored, compareMode }) => {
+const FavoritesModal = ({
+  visible,
+  onClose,
+  onSelectFavorite,
+  onEditFavorite,
+  onDataRestored,
+  compareMode,
+}) => {
   const { colors } = useAppTheme();
   const toast = useToast();
   const [favorites, setFavorites] = useState([]);
@@ -151,7 +158,12 @@ const FavoritesModal = ({ visible, onClose, onSelectFavorite, onEditFavorite, on
         </View>
 
         {compareMode?.enabled && (
-          <View style={[styles.compareBar, { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder }]}>
+          <View
+            style={[
+              styles.compareBar,
+              { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
+            ]}
+          >
             <Icon name="compare" size={18} color={colors.primary} />
             <Text style={[TYPOGRAPHY.caption, styles.compareText, { color: colors.primary }]}>
               {compareMode.selectedIds?.length
@@ -168,7 +180,10 @@ const FavoritesModal = ({ visible, onClose, onSelectFavorite, onEditFavorite, on
         )}
 
         <View
-          style={[styles.searchBox, { backgroundColor: colors.inputBg, borderColor: colors.borderStrong }]}
+          style={[
+            styles.searchBox,
+            { backgroundColor: colors.inputBg, borderColor: colors.borderStrong },
+          ]}
         >
           <Icon name="search" size={18} color={colors.textMuted} />
           <TextInput
@@ -213,7 +228,9 @@ const FavoritesModal = ({ visible, onClose, onSelectFavorite, onEditFavorite, on
                   <View style={styles.cardBody}>
                     <View style={styles.cardTitleRow}>
                       <Icon name="favorite" size={18} color={colors.warning} />
-                      <Text style={[TYPOGRAPHY.subheading, styles.cardTitle, { color: colors.text }]}>
+                      <Text
+                        style={[TYPOGRAPHY.subheading, styles.cardTitle, { color: colors.text }]}
+                      >
                         {item.customName}
                       </Text>
                       {compareMode?.enabled && (
@@ -240,7 +257,9 @@ const FavoritesModal = ({ visible, onClose, onSelectFavorite, onEditFavorite, on
 
                     <View style={styles.metaRow}>
                       <Badge icon="pin" label={item.address || 'Sin dirección'} />
-                      {!!item.superficie && <Badge icon="area" label={item.superficie} tone="success" />}
+                      {!!item.superficie && (
+                        <Badge icon="area" label={item.superficie} tone="success" />
+                      )}
                       {!!item.isRustic && <Badge icon="parcelRustic" label="Rústica" />}
                     </View>
 
@@ -261,7 +280,11 @@ const FavoritesModal = ({ visible, onClose, onSelectFavorite, onEditFavorite, on
                     )}
 
                     {photos.length > 0 && (
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.photoRow}
+                      >
                         {photos.map((ph, idx) => (
                           <Pressable
                             key={`${ph.uri}_${idx}`}
@@ -271,7 +294,10 @@ const FavoritesModal = ({ visible, onClose, onSelectFavorite, onEditFavorite, on
                             }}
                             accessibilityLabel="Ver foto"
                           >
-                            <Image source={{ uri: ph.uri }} style={[styles.thumb, { borderColor: colors.border }]} />
+                            <Image
+                              source={{ uri: ph.uri }}
+                              style={[styles.thumb, { borderColor: colors.border }]}
+                            />
                           </Pressable>
                         ))}
                       </ScrollView>
@@ -298,7 +324,9 @@ const FavoritesModal = ({ visible, onClose, onSelectFavorite, onEditFavorite, on
                       icon="pin"
                       size="sm"
                       variant="secondary"
-                      onPress={() => openGpsNavigation(item.lat, item.lon, item.customName || item.address)}
+                      onPress={() =>
+                        openGpsNavigation(item.lat, item.lon, item.customName || item.address)
+                      }
                       style={styles.flex}
                     />
                     {!!onEditFavorite && (

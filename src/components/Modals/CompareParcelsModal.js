@@ -19,7 +19,9 @@ import { RADIUS, SPACING, TYPOGRAPHY } from '../../design/tokens';
 /** Extrae el número de m² de una cadena tipo "14250 m²" o "95 m²". */
 function parseArea(value) {
   if (typeof value === 'number') return value;
-  const match = String(value || '').replace(/\./g, '').match(/([\d]+(?:[.,]\d+)?)/);
+  const match = String(value || '')
+    .replace(/\./g, '')
+    .match(/([\d]+(?:[.,]\d+)?)/);
   if (!match) return null;
   return Number(match[1].replace(',', '.'));
 }
@@ -81,7 +83,9 @@ const CompareParcelsModal = ({ visible, onClose, favorites = [], selectedIds = [
       visible={visible}
       onClose={onClose}
       title="Comparar parcelas"
-      subtitle={pair.length === 2 ? pair.map((p) => p.customName).join('  ·  ') : 'Elige dos favoritos'}
+      subtitle={
+        pair.length === 2 ? pair.map((p) => p.customName).join('  ·  ') : 'Elige dos favoritos'
+      }
       icon="compare"
       heightRatio={0.8}
       testID="compare-parcels-modal"
@@ -112,14 +116,20 @@ const CompareParcelsModal = ({ visible, onClose, favorites = [], selectedIds = [
             {rows.map((row) => (
               <View
                 key={row.key}
-                style={[styles.row, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+                style={[
+                  styles.row,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                ]}
               >
                 <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>
                   {row.label.toUpperCase()}
                 </Text>
                 {row.a !== null || row.b !== null ? (
                   <View style={styles.valuesRow}>
-                    <Text style={[TYPOGRAPHY.body, styles.cell, { color: colors.text }]} numberOfLines={3}>
+                    <Text
+                      style={[TYPOGRAPHY.body, styles.cell, { color: colors.text }]}
+                      numberOfLines={3}
+                    >
                       {row.a ?? ''}
                     </Text>
                     {row.b !== null && (

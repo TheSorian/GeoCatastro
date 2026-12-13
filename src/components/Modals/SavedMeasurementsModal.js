@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { StyleSheet, View, Text, TextInput, ScrollView } from 'react-native';
-import { getSavedMeasurements, removeMeasurement } from '../../services/storage/measurementsStorage';
+import {
+  getSavedMeasurements,
+  removeMeasurement,
+} from '../../services/storage/measurementsStorage';
 import { exportMeasurementToFormat } from '../../services/export/geoExporter';
 import { formatArea, formatDistance, formatDate } from '../../utils/formatters';
 import { useAppTheme } from '../../utils/theme';
@@ -76,13 +79,18 @@ const SavedMeasurementsModal = ({ visible, onClose, onLoadMeasurement }) => {
         visible={visible}
         onClose={onClose}
         title="Mediciones guardadas"
-        subtitle={measurements.length ? `${measurements.length} medición(es)` : 'Aún no hay ninguna'}
+        subtitle={
+          measurements.length ? `${measurements.length} medición(es)` : 'Aún no hay ninguna'
+        }
         icon="history"
         heightRatio={0.88}
         testID="saved-measurements-modal"
       >
         <View
-          style={[styles.searchBox, { backgroundColor: colors.inputBg, borderColor: colors.borderStrong }]}
+          style={[
+            styles.searchBox,
+            { backgroundColor: colors.inputBg, borderColor: colors.borderStrong },
+          ]}
         >
           <Icon name="search" size={18} color={colors.textMuted} />
           <TextInput
@@ -126,7 +134,10 @@ const SavedMeasurementsModal = ({ visible, onClose, onLoadMeasurement }) => {
                 <Card key={item.id} style={styles.card}>
                   <View style={styles.cardHeader}>
                     <View style={styles.cardTitleWrap}>
-                      <Text style={[TYPOGRAPHY.subheading, { color: colors.text }]} numberOfLines={1}>
+                      <Text
+                        style={[TYPOGRAPHY.subheading, { color: colors.text }]}
+                        numberOfLines={1}
+                      >
                         {item.name}
                       </Text>
                       <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>
@@ -193,7 +204,12 @@ const SavedMeasurementsModal = ({ visible, onClose, onLoadMeasurement }) => {
                   </View>
 
                   {showFormats && (
-                    <View style={[styles.exportRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+                    <View
+                      style={[
+                        styles.exportRow,
+                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                      ]}
+                    >
                       {FORMATS.map((fmt) => (
                         <Chip
                           key={fmt}
@@ -244,7 +260,12 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   cardTitleWrap: { flex: 1, gap: 2 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
-  actionsRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginTop: SPACING.xs },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
   flex: { flex: 1 },
   exportRow: {
     flexDirection: 'row',

@@ -64,8 +64,8 @@ export function useOfficialFicha({ selectedRegion, parcelDetails }) {
             setFichaWebViewVisible(true);
             return;
           }
-        } catch (e) {}
-        finally {
+        } catch (e) {
+        } finally {
           setFichaLoading(false);
         }
 

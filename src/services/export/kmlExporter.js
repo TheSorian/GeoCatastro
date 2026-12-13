@@ -8,7 +8,13 @@ import { normalizePoint } from '../../utils/coordinates';
  * Genera el contenido XML de un archivo KML 2.2 a partir de una medición o polígono.
  */
 export const generateKmlString = (measurement) => {
-  const { name = 'Medición GeoCatastro', mode = 'area', points = [], stats = {}, notes = '' } = measurement;
+  const {
+    name = 'Medición GeoCatastro',
+    mode = 'area',
+    points = [],
+    stats = {},
+    notes = '',
+  } = measurement;
   const isPolygon = mode === 'area' && points.length >= 3;
 
   const escapeXml = (unsafe) => {
@@ -71,7 +77,9 @@ export const generateKmlString = (measurement) => {
       <name>${escapeXml(name)}</name>
       <description><![CDATA[${description}]]></description>
       <styleUrl>${isPolygon ? '#polyStyle' : '#lineStyle'}</styleUrl>
-      ${isPolygon ? `
+      ${
+        isPolygon
+          ? `
       <Polygon>
         <extrude>1</extrude>
         <altitudeMode>clampToGround</altitudeMode>
@@ -80,12 +88,14 @@ export const generateKmlString = (measurement) => {
             <coordinates>${coordinatesStr.trim()}</coordinates>
           </LinearRing>
         </outerBoundaryIs>
-      </Polygon>` : `
+      </Polygon>`
+          : `
       <LineString>
         <extrude>1</extrude>
         <altitudeMode>clampToGround</altitudeMode>
         <coordinates>${coordinatesStr.trim()}</coordinates>
-      </LineString>`}
+      </LineString>`
+      }
     </Placemark>
   </Document>
 </kml>`;
@@ -117,12 +127,18 @@ export const exportMeasurementToKml = async (measurement) => {
       });
       return true;
     } else {
-      Alert.alert('Error', 'La función de compartir archivos no está disponible en este dispositivo.');
+      Alert.alert(
+        'Error',
+        'La función de compartir archivos no está disponible en este dispositivo.'
+      );
       return false;
     }
   } catch (error) {
     console.error('Error exportando KML:', error);
-    Alert.alert('Error', 'No se pudo generar el archivo KML: ' + (error.message || error.toString()));
+    Alert.alert(
+      'Error',
+      'No se pudo generar el archivo KML: ' + (error.message || error.toString())
+    );
     return false;
   }
 };

@@ -95,9 +95,7 @@ const ParcelDetailsSheet = ({
   if (!parcelDetails) return null;
 
   const utmStr =
-    parcelDetails.lat && parcelDetails.lon
-      ? formatUtm(parcelDetails.lat, parcelDetails.lon)
-      : '';
+    parcelDetails.lat && parcelDetails.lon ? formatUtm(parcelDetails.lat, parcelDetails.lon) : '';
   const wgsStr =
     parcelDetails.lat && parcelDetails.lon
       ? `${Number(parcelDetails.lat).toFixed(6)}, ${Number(parcelDetails.lon).toFixed(6)}`
@@ -118,7 +116,9 @@ const ParcelDetailsSheet = ({
     }
     const cleanBase =
       selectedRegion === 'ES'
-        ? String(parcelDetails.refCat || '').trim().substring(0, 14)
+        ? String(parcelDetails.refCat || '')
+            .trim()
+            .substring(0, 14)
         : String(parcelDetails.refCat || '').trim();
     onOpenOfficialFicha({
       refCat: cleanBase,
@@ -420,19 +420,16 @@ const ParcelDetailsSheet = ({
         <ScrollView contentContainerStyle={styles.fallbackWrap}>
           <View style={styles.fallbackHint}>
             <Icon name="info" size={18} color={colors.textSecondary} />
-            <Text style={[TYPOGRAPHY.caption, styles.fallbackText, { color: colors.textSecondary }]}>
+            <Text
+              style={[TYPOGRAPHY.caption, styles.fallbackText, { color: colors.textSecondary }]}
+            >
               No se ha detectado un edificio concreto. Puedes probar el mismo punto en otro
               Catastro:
             </Text>
           </View>
           <View style={styles.regionRow}>
             {REGIONS.filter((r) => r.key !== selectedRegion).map((r) => (
-              <Chip
-                key={r.key}
-                icon="pin"
-                label={r.label}
-                onPress={() => onChangeRegion(r.key)}
-              />
+              <Chip key={r.key} icon="pin" label={r.label} onPress={() => onChangeRegion(r.key)} />
             ))}
           </View>
         </ScrollView>

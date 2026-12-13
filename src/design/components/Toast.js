@@ -73,7 +73,9 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {!!toast && <ToastView toast={toast} opacity={opacity} translateY={translateY} onClose={hide} />}
+      {!!toast && (
+        <ToastView toast={toast} opacity={opacity} translateY={translateY} onClose={hide} />
+      )}
     </ToastContext.Provider>
   );
 }
@@ -105,10 +107,7 @@ function ToastView({ toast, opacity, translateY, onClose }) {
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[
-        styles.host,
-        { top: insets.top + SPACING.sm, opacity, transform: [{ translateY }] },
-      ]}
+      style={[styles.host, { top: insets.top + SPACING.sm, opacity, transform: [{ translateY }] }]}
     >
       <View
         style={[

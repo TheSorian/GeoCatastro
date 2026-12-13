@@ -47,10 +47,7 @@ export default function Chip({
       {!!label && (
         <Text
           numberOfLines={1}
-          style={[
-            TYPOGRAPHY.label,
-            { color: toneColors.text, fontSize: size === 'sm' ? 11 : 12 },
-          ]}
+          style={[TYPOGRAPHY.label, { color: toneColors.text, fontSize: size === 'sm' ? 11 : 12 }]}
         >
           {label}
         </Text>

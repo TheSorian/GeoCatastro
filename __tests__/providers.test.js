@@ -125,7 +125,8 @@ describe('Cadastre providers parsers & direct ficha config', () => {
     global.fetch
       .mockResolvedValueOnce({
         ok: true,
-        text: async () => "<script>function go(){location.replace('fin_cedula.ashx?file=0595303870000102.pdf')}</script>",
+        text: async () =>
+          "<script>function go(){location.replace('fin_cedula.ashx?file=0595303870000102.pdf')}</script>",
       })
       .mockResolvedValueOnce({
         ok: true,
@@ -154,7 +155,15 @@ describe('Cadastre providers parsers & direct ficha config', () => {
       </table>
     `;
     const navarra = new NavarraProvider();
-    const parsed = navarra._parseSubparcelsFromHTML(html, '1', 'PZ CONSISTORIAL', '201', '1', '1', 'NA_201_1_1');
+    const parsed = navarra._parseSubparcelsFromHTML(
+      html,
+      '1',
+      'PZ CONSISTORIAL',
+      '201',
+      '1',
+      '1',
+      'NA_201_1_1'
+    );
     expect(parsed.munName).toBe('PAMPLONA / IRUÑA');
     expect(parsed.parsed).toHaveLength(1);
     expect(parsed.parsed[0].ref20).toBe('310000000001651017BW');
@@ -221,7 +230,13 @@ describe('Cadastre providers parsers & direct ficha config', () => {
           {
             geometry: {
               type: 'Polygon',
-              coordinates: [[[582000, 4796000], [582020, 4796000], [582020, 4796020]]],
+              coordinates: [
+                [
+                  [582000, 4796000],
+                  [582020, 4796000],
+                  [582020, 4796020],
+                ],
+              ],
             },
           },
         ],
@@ -264,7 +279,11 @@ describe('StateProvider - datos oficiales ampliados (antigüedad, coeficiente, u
     `;
     global.fetch.mockResolvedValueOnce({ text: async () => xml });
 
-    const res = await new StateProvider().fetchFullParcelDetails('1234567VK4713F0001AB', 40.4, -3.7);
+    const res = await new StateProvider().fetchFullParcelDetails(
+      '1234567VK4713F0001AB',
+      40.4,
+      -3.7
+    );
 
     expect(res.parcelDetails.antiguedad).toBe('1985');
     expect(res.parcelDetails.coeficiente).toBe('33,33 %');

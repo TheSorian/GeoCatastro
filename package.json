@@ -42,7 +42,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{js,json}\"",
     "format:check": "prettier --check \"**/*.{js,json}\"",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "typecheck": "tsc --noEmit"
   },
   "private": true,
   "devDependencies": {
@@ -50,11 +51,14 @@
     "@babel/preset-env": "^7.29.17",
     "@react-native/jest-preset": "^0.86.2",
     "@testing-library/react-native": "^13.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-native": "^0.72.8",
     "babel-jest": "^30.5.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.2",
     "jest": "^30.5.2",
     "prettier": "^3.10.2",
-    "react-test-renderer": "^19.2.3"
+    "react-test-renderer": "^19.2.3",
+    "typescript": "^6.0.3"
   }
 }

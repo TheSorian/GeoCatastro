@@ -41,6 +41,7 @@ import SaveMeasurementModal from './src/components/Modals/SaveMeasurementModal';
 import SavedMeasurementsModal from './src/components/Modals/SavedMeasurementsModal';
 import DniModal from './src/components/Modals/DniModal';
 import FichaWebViewModal from './src/components/Modals/FichaWebViewModal';
+import { initObservability } from './src/services/observability/sentry';
 import SettingsModal from './src/components/Modals/SettingsModal';
 import RecentParcelsModal from './src/components/Modals/RecentParcelsModal';
 import CompareParcelsModal from './src/components/Modals/CompareParcelsModal';
@@ -351,14 +352,21 @@ function GeoCatastroApp() {
           active={liveLoc.isLiveTracking}
           onPress={liveLoc.toggleLiveTracking}
           accessibilityLabel={
-            liveLoc.isLiveTracking ? 'Desactivar seguimiento en vivo' : 'Activar seguimiento en vivo'
+            liveLoc.isLiveTracking
+              ? 'Desactivar seguimiento en vivo'
+              : 'Activar seguimiento en vivo'
           }
         />
       </View>
 
       {/* Indicador de descarga de Cédula PDF oficial */}
       {ficha.fichaLoading && (
-        <View style={[styles.fichaLoadingToast, { backgroundColor: colors.surface, borderColor: colors.primary }]}>
+        <View
+          style={[
+            styles.fichaLoadingToast,
+            { backgroundColor: colors.surface, borderColor: colors.primary },
+          ]}
+        >
           <ActivityIndicator size="small" color={colors.primary} />
           <Text style={[styles.fichaLoadingText, { color: colors.text }]}>
             Descargando Cédula Oficial...
@@ -527,6 +535,11 @@ function GeoCatastroApp() {
 }
 
 export default function App() {
+  // Observabilidad opcional: no-op si no hay EXPO_PUBLIC_SENTRY_DSN.
+  useEffect(() => {
+    initObservability();
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

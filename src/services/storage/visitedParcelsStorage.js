@@ -24,8 +24,7 @@ export const getVisitedParcels = async () => {
   }
 };
 
-const keyOf = (parcel) =>
-  String(parcel?.ref20 || parcel?.refCat || parcel?.id || '').trim();
+const keyOf = (parcel) => String(parcel?.ref20 || parcel?.refCat || parcel?.id || '').trim();
 
 /**
  * Registra una parcela visitada. Si ya existe, la sube al principio y

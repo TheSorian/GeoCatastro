@@ -53,7 +53,12 @@ const SaveMeasurementModal = ({ visible, onClose, measurementData, onSave }) => 
       testID="save-measurement-modal"
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={[styles.summary, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.summary,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+          ]}
+        >
           {isArea ? (
             <>
               <Badge icon="area" label={formatArea(stats.area || 0)} tone="primary" />
@@ -62,12 +67,22 @@ const SaveMeasurementModal = ({ visible, onClose, measurementData, onSave }) => 
           ) : (
             <Badge icon="ruler" label={formatDistance(stats.distance || 0)} tone="primary" />
           )}
-          <Badge icon="pin" label={`${stats.pointsCount || measurementData?.points?.length || 0} vértices`} />
+          <Badge
+            icon="pin"
+            label={`${stats.pointsCount || measurementData?.points?.length || 0} vértices`}
+          />
         </View>
 
         <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>NOMBRE</Text>
         <TextInput
-          style={[styles.input, { borderColor: colors.borderStrong, backgroundColor: colors.inputBg, color: colors.text }]}
+          style={[
+            styles.input,
+            {
+              borderColor: colors.borderStrong,
+              backgroundColor: colors.inputBg,
+              color: colors.text,
+            },
+          ]}
           placeholder="Vallado finca norte, huerto…"
           placeholderTextColor={colors.textMuted}
           value={name}
@@ -80,7 +95,11 @@ const SaveMeasurementModal = ({ visible, onClose, measurementData, onSave }) => 
           style={[
             styles.input,
             styles.textArea,
-            { borderColor: colors.borderStrong, backgroundColor: colors.inputBg, color: colors.text },
+            {
+              borderColor: colors.borderStrong,
+              backgroundColor: colors.inputBg,
+              color: colors.text,
+            },
           ]}
           placeholder="Metros de alambre, tipo de terreno…"
           placeholderTextColor={colors.textMuted}

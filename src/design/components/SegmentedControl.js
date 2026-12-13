@@ -12,7 +12,11 @@ export default function SegmentedControl({ options = [], value, onChange, style 
 
   return (
     <View
-      style={[styles.base, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }, style]}
+      style={[
+        styles.base,
+        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+        style,
+      ]}
       accessibilityRole="tablist"
     >
       {options.map((opt) => {
@@ -30,7 +34,10 @@ export default function SegmentedControl({ options = [], value, onChange, style 
               numberOfLines={1}
               style={[
                 TYPOGRAPHY.label,
-                { color: selected ? colors.text : colors.textMuted, fontWeight: selected ? '700' : '600' },
+                {
+                  color: selected ? colors.text : colors.textMuted,
+                  fontWeight: selected ? '700' : '600',
+                },
               ]}
             >
               {opt.label}

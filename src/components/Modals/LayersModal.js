@@ -31,7 +31,11 @@ const OVERLAYS = {
   sigpac: { icon: 'parcelRustic', title: 'SIGPAC', sub: 'Recintos y usos agrícolas (MAPA)' },
   mdt: { icon: 'land', title: 'Curvas de nivel', sub: 'Altimetría y relieve (IGN MDT)' },
   labels: { icon: 'map', title: 'Rotulación de calles', sub: 'Toponimia sobre ortofoto (IGN)' },
-  favorites: { icon: 'favorite', title: 'Pines de favoritos', sub: 'Tus fincas guardadas en el mapa' },
+  favorites: {
+    icon: 'favorite',
+    title: 'Pines de favoritos',
+    sub: 'Tus fincas guardadas en el mapa',
+  },
 };
 
 const LayersModal = ({
@@ -79,7 +83,11 @@ const LayersModal = ({
         <Icon name={layer.icon} size={24} color={active ? colors.primary : colors.textSecondary} />
         <Text
           numberOfLines={1}
-          style={[TYPOGRAPHY.label, styles.baseCardLabel, { color: active ? colors.primary : colors.textSecondary }]}
+          style={[
+            TYPOGRAPHY.label,
+            styles.baseCardLabel,
+            { color: active ? colors.primary : colors.textSecondary },
+          ]}
         >
           {layer.label}
         </Text>
@@ -170,7 +178,12 @@ const LayersModal = ({
         <View style={styles.baseGrid}>{BASE_LAYERS.map(renderBaseLayer)}</View>
 
         {activeBaseLayer === 'ign_pnoa_hist' && (
-          <View style={[styles.yearBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.yearBox,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            ]}
+          >
             <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>AÑO DEL VUELO</Text>
             <View style={styles.yearRow}>
               {PNOA_HIST_YEARS.map((year) => (
@@ -268,8 +281,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   overlayText: { flex: 1 },
-  opacityBlock: { marginTop: SPACING.sm, paddingTop: SPACING.sm, borderTopWidth: StyleSheet.hairlineWidth },
-  opacityHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: SPACING.xs },
+  opacityBlock: {
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  opacityHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.xs,
+  },
   opacityRow: { flexDirection: 'row', gap: SPACING.xs },
   opacityBtn: { flex: 1, paddingHorizontal: SPACING.xs },
   noteRow: {

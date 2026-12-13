@@ -2,12 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
-import {
-  getUtmZone,
-  latLonToUtm,
-  normalizePoint,
-  utmToLatLon,
-} from '../../utils/coordinates';
+import { getUtmZone, latLonToUtm, normalizePoint, utmToLatLon } from '../../utils/coordinates';
 import { generateKmlString } from './kmlExporter';
 import { computeMeasurementStats, parseKmlString } from './kmlImporter';
 
@@ -24,7 +19,13 @@ function escapeXml(unsafe) {
  * Genera GeoJSON FeatureCollection estándar (RFC 7946).
  */
 export function generateGeoJsonString(measurement) {
-  const { name = 'Medición GeoCatastro', mode = 'area', points = [], stats = {}, notes = '' } = measurement;
+  const {
+    name = 'Medición GeoCatastro',
+    mode = 'area',
+    points = [],
+    stats = {},
+    notes = '',
+  } = measurement;
   const norm = points.map(normalizePoint).filter(Boolean);
   const isPolygon = mode === 'area' && norm.length >= 3;
 
@@ -227,8 +228,8 @@ export function parseGeoJsonString(text, defaultName = 'GeoJSON Importado') {
       obj?.type === 'FeatureCollection'
         ? obj.features?.[0]
         : obj?.type === 'Feature'
-        ? obj
-        : { type: 'Feature', geometry: obj, properties: {} };
+          ? obj
+          : { type: 'Feature', geometry: obj, properties: {} };
 
     const geom = feature?.geometry;
     if (!geom || !geom.coordinates) {
@@ -298,7 +299,8 @@ export function parseGpxString(gpxText, defaultName = 'GPX Importado') {
     const nameMatch = gpxText.match(/<name[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?<\/name>/i);
     const parsedName = nameMatch && nameMatch[1] ? nameMatch[1].trim() : defaultName;
 
-    const ptRegex = /<(?:trkpt|rtept|wpt)[^>]*lat=["']([^"']+)["'][^>]*lon=["']([^"']+)["'][^>]*>/gi;
+    const ptRegex =
+      /<(?:trkpt|rtept|wpt)[^>]*lat=["']([^"']+)["'][^>]*lon=["']([^"']+)["'][^>]*>/gi;
     const points = [];
     let match;
     while ((match = ptRegex.exec(gpxText)) !== null) {
@@ -346,7 +348,9 @@ export function parseGpxString(gpxText, defaultName = 'GPX Importado') {
  */
 export function parseGmlString(gmlText, defaultName = 'GML Importado') {
   try {
-    const labelMatch = gmlText.match(/<(?:cp:label|cp:nationalCadastralReference)[^>]*>([^<]+)<\//i);
+    const labelMatch = gmlText.match(
+      /<(?:cp:label|cp:nationalCadastralReference)[^>]*>([^<]+)<\//i
+    );
     const parsedName = labelMatch && labelMatch[1] ? labelMatch[1].trim() : defaultName;
 
     const srsMatch = gmlText.match(/srsName=["'][^"']*EPSG[:/]+(\d+)["']/i);
@@ -436,7 +440,11 @@ export async function importGeoFile() {
     const cleanBase = fileName.replace(/\.(kml|geojson|json|gpx|gml|xml)$/i, '');
 
     let parsed;
-    if (lowerName.endsWith('.geojson') || lowerName.endsWith('.json') || content.trim().startsWith('{')) {
+    if (
+      lowerName.endsWith('.geojson') ||
+      lowerName.endsWith('.json') ||
+      content.trim().startsWith('{')
+    ) {
       parsed = parseGeoJsonString(content, cleanBase);
     } else if (lowerName.endsWith('.gpx') || /<gpx[\s>]/i.test(content)) {
       parsed = parseGpxString(content, cleanBase);

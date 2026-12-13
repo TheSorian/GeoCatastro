@@ -236,11 +236,12 @@ export class BizkaiaProvider {
         }
       }
 
-      const formattedRef =
-        cMun && cPol && cPar ? `${cMun} ${cPol} ${cPar}` : refCat || 'Bizkaia';
+      const formattedRef = cMun && cPol && cPar ? `${cMun} ${cPol} ${cPar}` : refCat || 'Bizkaia';
       const address =
         [calle, portal ? `Nº ${portal}` : ''].filter(Boolean).join(' ') ||
-        (cPar ? `Parcela ${parseInt(cPar, 10)}, Polígono ${parseInt(cPol, 10)} (${munName})` : 'Bizkaia');
+        (cPar
+          ? `Parcela ${parseInt(cPar, 10)}, Polígono ${parseInt(cPol, 10)} (${munName})`
+          : 'Bizkaia');
 
       if (subparcels.length === 0) {
         subparcels.push({
@@ -337,7 +338,10 @@ export class BizkaiaProvider {
       params.append('javax.faces.partial.ajax', 'true');
       params.append('javax.faces.source', 'form1:rmBuscarSolicitanteFichaCatastral');
       params.append('javax.faces.partial.execute', 'form1:panelSolicitanteFichaCatastral');
-      params.append('javax.faces.partial.render', 'form1:panelSolicitanteFichaCatastral form1:personaTable');
+      params.append(
+        'javax.faces.partial.render',
+        'form1:panelSolicitanteFichaCatastral form1:personaTable'
+      );
       params.append('form1:textNifSolicitanteFichaCatastral', userDni);
       params.append('form1:panelBusquedaNifCheckSolicitanteFichaCatastral', '1');
       params.append('form1', 'form1');
@@ -359,7 +363,9 @@ export class BizkaiaProvider {
         }
       );
       let xml = await postRes.text();
-      vsMatch = xml.match(/<update id="j_id1:javax\.faces\.ViewState:0"><!\[CDATA\[(.*?)\]\]><\/update>/);
+      vsMatch = xml.match(
+        /<update id="j_id1:javax\.faces\.ViewState:0"><!\[CDATA\[(.*?)\]\]><\/update>/
+      );
       if (vsMatch) viewState = vsMatch[1];
 
       // 2. Cambiar a modo Parcela
@@ -367,7 +373,10 @@ export class BizkaiaProvider {
       params.append('javax.faces.partial.ajax', 'true');
       params.append('javax.faces.source', 'form1:consolePublico');
       params.append('javax.faces.partial.execute', 'form1:consolePublico');
-      params.append('javax.faces.partial.render', 'form1:panelSeleccionFichaCatastral form1:panelBotoneraBuscar');
+      params.append(
+        'javax.faces.partial.render',
+        'form1:panelSeleccionFichaCatastral form1:panelBotoneraBuscar'
+      );
       params.append('form1:consolePublico', 'PAR');
       params.append('form1:textNifSolicitanteFichaCatastral', userDni);
       params.append('form1:panelBusquedaNifCheckSolicitanteFichaCatastral', '1');
@@ -390,7 +399,9 @@ export class BizkaiaProvider {
         }
       );
       xml = await postRes.text();
-      vsMatch = xml.match(/<update id="j_id1:javax\.faces\.ViewState:0"><!\[CDATA\[(.*?)\]\]><\/update>/);
+      vsMatch = xml.match(
+        /<update id="j_id1:javax\.faces\.ViewState:0"><!\[CDATA\[(.*?)\]\]><\/update>/
+      );
       if (vsMatch) viewState = vsMatch[1];
 
       // 3. Ejecutar Búsqueda de Parcela
@@ -398,7 +409,10 @@ export class BizkaiaProvider {
       params.append('javax.faces.partial.ajax', 'true');
       params.append('javax.faces.source', 'form1:cmdButtonBuscar');
       params.append('javax.faces.partial.execute', '@all');
-      params.append('javax.faces.partial.render', 'form1:facesMessages form1:panelResultados form1:resultadopdf');
+      params.append(
+        'javax.faces.partial.render',
+        'form1:facesMessages form1:panelResultados form1:resultadopdf'
+      );
       params.append('form1:cmdButtonBuscar', 'form1:cmdButtonBuscar');
       params.append('form1:opcion', 'BI');
       params.append('form1:grafico', 'CONGRAF');
@@ -426,7 +440,9 @@ export class BizkaiaProvider {
         }
       );
       xml = await postRes.text();
-      vsMatch = xml.match(/<update id="j_id1:javax\.faces\.ViewState:0"><!\[CDATA\[(.*?)\]\]><\/update>/);
+      vsMatch = xml.match(
+        /<update id="j_id1:javax\.faces\.ViewState:0"><!\[CDATA\[(.*?)\]\]><\/update>/
+      );
       if (vsMatch) viewState = vsMatch[1];
 
       // 4. Crear Árbol de Inmuebles
@@ -467,7 +483,12 @@ export class BizkaiaProvider {
         const tdRegex = /<td[^>]*>(.*?)<\/td>/gs;
         let tdMatch;
         while ((tdMatch = tdRegex.exec(rowContent)) !== null) {
-          tds.push(tdMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+          tds.push(
+            tdMatch[1]
+              .replace(/<[^>]+>/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim()
+          );
         }
 
         if (tds.length >= 5) {
@@ -531,7 +552,13 @@ export class BizkaiaProvider {
    * - Si es parcela completa: consulta por PAR.
    */
   getFichaConfig(item, parcelDetails, dni = '12345678Z') {
-    const rawRef = item?.ref16 || item?.ref20 || item?.refCat || parcelDetails?.ref20 || parcelDetails?.refCat || '';
+    const rawRef =
+      item?.ref16 ||
+      item?.ref20 ||
+      item?.refCat ||
+      parcelDetails?.ref20 ||
+      parcelDetails?.refCat ||
+      '';
     const clean = String(rawRef || '').replace(/\s+/g, '');
 
     let numFijo = item?.numFijo || parcelDetails?.numFijo || '';

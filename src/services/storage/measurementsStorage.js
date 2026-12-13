@@ -39,9 +39,10 @@ export const saveMeasurement = async (data, customName = '', notes = '') => {
     const current = await getSavedMeasurements();
     const id = data.id || `meas_${Date.now()}`;
 
-    const defaultTitle = data.mode === 'area'
-      ? `Área: ${(data.stats?.area || 0) >= 10000 ? ((data.stats?.area || 0) / 10000).toFixed(2) + ' ha' : Math.round(data.stats?.area || 0) + ' m²'}`
-      : `Distancia: ${(data.stats?.distance || 0) >= 1000 ? ((data.stats?.distance || 0) / 1000).toFixed(2) + ' km' : (data.stats?.distance || 0).toFixed(1) + ' m'}`;
+    const defaultTitle =
+      data.mode === 'area'
+        ? `Área: ${(data.stats?.area || 0) >= 10000 ? ((data.stats?.area || 0) / 10000).toFixed(2) + ' ha' : Math.round(data.stats?.area || 0) + ' m²'}`
+        : `Distancia: ${(data.stats?.distance || 0) >= 1000 ? ((data.stats?.distance || 0) / 1000).toFixed(2) + ' km' : (data.stats?.distance || 0).toFixed(1) + ' m'}`;
 
     const measurementItem = {
       id,
@@ -52,13 +53,13 @@ export const saveMeasurement = async (data, customName = '', notes = '') => {
         distance: data.stats?.distance || 0,
         area: data.stats?.area || 0,
         perimeter: data.stats?.perimeter || 0,
-        pointsCount: data.points?.length || data.stats?.pointsCount || 0
+        pointsCount: data.points?.length || data.stats?.pointsCount || 0,
       },
       notes: (notes || '').trim(),
-      createdAt: data.createdAt || new Date().toISOString()
+      createdAt: data.createdAt || new Date().toISOString(),
     };
 
-    const existingIndex = current.findIndex(item => item.id === id);
+    const existingIndex = current.findIndex((item) => item.id === id);
     let updated;
     if (existingIndex >= 0) {
       updated = [...current];
@@ -81,7 +82,7 @@ export const saveMeasurement = async (data, customName = '', notes = '') => {
 export const removeMeasurement = async (id) => {
   try {
     const current = await getSavedMeasurements();
-    const updated = current.filter(item => item.id !== id);
+    const updated = current.filter((item) => item.id !== id);
     await AsyncStorage.setItem(MEASUREMENTS_STORAGE_KEY, JSON.stringify(updated));
     return updated;
   } catch (e) {

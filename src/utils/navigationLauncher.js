@@ -6,7 +6,10 @@ import { Linking, Platform, Alert } from 'react-native';
  */
 export const openGpsNavigation = async (lat, lon, label = 'Finca') => {
   if (!lat || !lon) {
-    Alert.alert('Ubicación no disponible', 'No se disponen de coordenadas válidas para esta parcela.');
+    Alert.alert(
+      'Ubicación no disponible',
+      'No se disponen de coordenadas válidas para esta parcela.'
+    );
     return;
   }
 

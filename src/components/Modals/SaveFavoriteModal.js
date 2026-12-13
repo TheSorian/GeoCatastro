@@ -13,15 +13,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { persistPhotoAsync } from '../../services/storage/photoStorage';
 import { useAppTheme } from '../../utils/theme';
-import {
-  Badge,
-  Button,
-  Icon,
-  IconButton,
-  ModalSheet,
-  SectionHeader,
-  useToast,
-} from '../../design';
+import { Badge, Button, Icon, IconButton, ModalSheet, SectionHeader, useToast } from '../../design';
 import { RADIUS, SPACING, TYPOGRAPHY } from '../../design/tokens';
 import PhotoViewerModal from './PhotoViewerModal';
 
@@ -166,7 +158,12 @@ const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
         testID="save-favorite-modal"
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={[styles.parcelBox, { backgroundColor: colors.warningBg, borderColor: colors.warningBorder }]}>
+          <View
+            style={[
+              styles.parcelBox,
+              { backgroundColor: colors.warningBg, borderColor: colors.warningBorder },
+            ]}
+          >
             <Icon name="pin" size={18} color={colors.warning} />
             <View style={styles.flex}>
               <Text style={[TYPOGRAPHY.bodyStrong, { color: colors.text }]} numberOfLines={2}>
@@ -178,11 +175,16 @@ const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
             </View>
           </View>
 
-          <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>
-            NOMBRE
-          </Text>
+          <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>NOMBRE</Text>
           <TextInput
-            style={[styles.input, { borderColor: colors.borderStrong, backgroundColor: colors.inputBg, color: colors.text }]}
+            style={[
+              styles.input,
+              {
+                borderColor: colors.borderStrong,
+                backgroundColor: colors.inputBg,
+                color: colors.text,
+              },
+            ]}
             placeholder="Casa del pueblo, parcela del olivar…"
             placeholderTextColor={colors.textMuted}
             value={customName}
@@ -197,7 +199,11 @@ const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
             style={[
               styles.input,
               styles.textArea,
-              { borderColor: colors.borderStrong, backgroundColor: colors.inputBg, color: colors.text },
+              {
+                borderColor: colors.borderStrong,
+                backgroundColor: colors.inputBg,
+                color: colors.text,
+              },
             ]}
             placeholder="Mojones, lindes, contacto, estado del cultivo…"
             placeholderTextColor={colors.textMuted}
@@ -233,7 +239,12 @@ const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
           )}
 
           {showPhotoSource && (
-            <View style={[styles.sourceBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+            <View
+              style={[
+                styles.sourceBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+              ]}
+            >
               {photoSources.map((src) => (
                 <Pressable
                   key={src.key}
@@ -253,11 +264,21 @@ const SaveFavoriteModal = ({ visible, onClose, parcel, onSave }) => {
           )}
 
           {photos.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.photoRow}
+            >
               {photos.map((item, idx) => (
                 <View key={`${item.uri}_${idx}`} style={styles.thumbWrap}>
-                  <Pressable onPress={() => setPreviewPhotoUri(item.uri)} accessibilityLabel="Ver foto">
-                    <Image source={{ uri: item.uri }} style={[styles.thumb, { borderColor: colors.border }]} />
+                  <Pressable
+                    onPress={() => setPreviewPhotoUri(item.uri)}
+                    accessibilityLabel="Ver foto"
+                  >
+                    <Image
+                      source={{ uri: item.uri }}
+                      style={[styles.thumb, { borderColor: colors.border }]}
+                    />
                   </Pressable>
                   <View style={styles.thumbRemove}>
                     <IconButton

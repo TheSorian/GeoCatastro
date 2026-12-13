@@ -7,7 +7,12 @@ import { getFavorites, saveFavorite } from '../services/storage/favoritesStorage
 
 const RECENT_SEARCHES_STORAGE_KEY = '@catastro_recent_searches_v1';
 
-export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = null, onResetSheet }) {
+export function useCadastreSearch({
+  mapViewerRef,
+  savedDni = '',
+  savedDniRef = null,
+  onResetSheet,
+}) {
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [recentSearches, setRecentSearches] = useState([]);
@@ -415,7 +420,14 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
 
       await fetchParcelByCoords(lat, lon, item.region);
     },
-    [selectedRegion, saveRecentSearch, mapViewerRef, fetchFullParcelDetails, changeRegion, fetchParcelByCoords]
+    [
+      selectedRegion,
+      saveRecentSearch,
+      mapViewerRef,
+      fetchFullParcelDetails,
+      changeRegion,
+      fetchParcelByCoords,
+    ]
   );
 
   const executeSearch = useCallback(() => {
@@ -444,7 +456,14 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
     } else {
       handleSearchTextChange(query);
     }
-  }, [query, saveRecentSearch, onSelectSuggestion, fetchParcelByCoords, suggestions, handleSearchTextChange]);
+  }, [
+    query,
+    saveRecentSearch,
+    onSelectSuggestion,
+    fetchParcelByCoords,
+    suggestions,
+    handleSearchTextChange,
+  ]);
 
   const clearInputText = useCallback(() => {
     setQuery('');
@@ -467,12 +486,7 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
           lon: item.lon,
           ref: targetRef,
         });
-        await fetchFullParcelDetails(
-          targetRef,
-          item.lat,
-          item.lon,
-          item.region || selectedRegion
-        );
+        await fetchFullParcelDetails(targetRef, item.lat, item.lon, item.region || selectedRegion);
       } else {
         await onSelectSuggestion({ isRC: true, rc: targetRef });
       }

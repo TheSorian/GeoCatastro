@@ -45,7 +45,9 @@ const SettingsModal = ({
   }, [visible, savedDni]);
 
   const saveDni = useCallback(() => {
-    const clean = String(dniDraft || '').trim().toUpperCase();
+    const clean = String(dniDraft || '')
+      .trim()
+      .toUpperCase();
     if (!clean) return;
     onSaveDni?.(clean);
   }, [dniDraft, onSaveDni]);
@@ -85,7 +87,9 @@ const SettingsModal = ({
           </Text>
 
           <SectionHeader title="MAPA" style={styles.section} />
-          <View style={[styles.box, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+          <View
+            style={[styles.box, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+          >
             <View style={styles.row}>
               <Icon name="favorite" size={20} color={colors.warning} />
               <View style={styles.rowText}>
@@ -106,7 +110,9 @@ const SettingsModal = ({
           </View>
 
           <SectionHeader title="PRIVACIDAD Y ACCESO" style={styles.section} />
-          <View style={[styles.box, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+          <View
+            style={[styles.box, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+          >
             <View style={styles.row}>
               <Icon name="security" size={20} color={colors.success} />
               <View style={styles.rowText}>
@@ -161,7 +167,9 @@ const SettingsModal = ({
           </View>
 
           <SectionHeader title="APLICACIÓN" style={styles.section} />
-          <View style={[styles.box, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+          <View
+            style={[styles.box, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+          >
             <View style={styles.row}>
               <Icon name="update" size={20} color={colors.primary} />
               <View style={styles.rowText}>

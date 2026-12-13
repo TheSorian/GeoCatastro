@@ -9,7 +9,13 @@ import { EMPTY_ICON } from '../icons';
  * Estado vacío consistente: icono grande suave, título y descripción.
  * Se usa en favoritos, mediciones y resultados de búsqueda.
  */
-export default function EmptyState({ icon = EMPTY_ICON, title, description, action, compact = false }) {
+export default function EmptyState({
+  icon = EMPTY_ICON,
+  title,
+  description,
+  action,
+  compact = false,
+}) {
   const { colors } = useAppTheme();
 
   return (

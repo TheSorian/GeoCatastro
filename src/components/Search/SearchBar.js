@@ -11,15 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../utils/theme';
-import {
-  Button,
-  Chip,
-  EmptyState,
-  Icon,
-  IconButton,
-  ListRow,
-  SectionHeader,
-} from '../../design';
+import { Button, Chip, EmptyState, Icon, IconButton, ListRow, SectionHeader } from '../../design';
 import { ELEVATION, RADIUS, SPACING, TOUCH_TARGET, TYPOGRAPHY } from '../../design/tokens';
 
 const REGIONS = [
@@ -41,7 +33,9 @@ const REGIONS = [
 
 /** Clasifica una búsqueda reciente para pintar el icono correcto. */
 function classifyRecent(text) {
-  const clean = String(text || '').trim().toUpperCase();
+  const clean = String(text || '')
+    .trim()
+    .toUpperCase();
   if (/^[A-Z0-9]{13,20}$/.test(clean) && !clean.includes(' ')) return 'parcel';
   if (/^-?\d+([.,]\d+)?\s*[,;]\s*-?\d+/.test(clean)) return 'pin';
   if (/^\d{5}\b/.test(clean)) return 'pin';
@@ -78,7 +72,8 @@ const SearchBar = ({
     return clean.length >= 13 && !clean.includes(' ') && /^[A-Z0-9]+$/.test(clean);
   }, [query]);
 
-  const showEmptyRecent = showRecent && recentSearches.length === 0 && !suggestions.length && !loading;
+  const showEmptyRecent =
+    showRecent && recentSearches.length === 0 && !suggestions.length && !loading;
 
   return (
     <View
@@ -173,7 +168,11 @@ const SearchBar = ({
           <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>
             BUSCAR ESTA REFERENCIA EN
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.regionRow}
+          >
             {REGIONS.map((reg) => (
               <Chip
                 key={reg.key}
@@ -213,7 +212,11 @@ const SearchBar = ({
                     <Text style={[TYPOGRAPHY.label, { color: colors.primary }]}>Parcelas</Text>
                   </Pressable>
                 )}
-                <Pressable onPress={onClearAllRecent} hitSlop={8} accessibilityLabel="Borrar todo el historial">
+                <Pressable
+                  onPress={onClearAllRecent}
+                  hitSlop={8}
+                  accessibilityLabel="Borrar todo el historial"
+                >
                   <Text style={[TYPOGRAPHY.label, { color: colors.danger }]}>Borrar</Text>
                 </Pressable>
               </View>

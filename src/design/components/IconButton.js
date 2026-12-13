@@ -35,8 +35,7 @@ export default function IconButton({
           ? withAlpha(colors.surface, 0.92)
           : colors.surface;
 
-  const borderColor =
-    variant === 'plain' ? 'transparent' : active ? colors.primary : colors.border;
+  const borderColor = variant === 'plain' ? 'transparent' : active ? colors.primary : colors.border;
 
   const handlePress = (event) => {
     if (disabled) return;

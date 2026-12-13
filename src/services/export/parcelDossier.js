@@ -85,14 +85,21 @@ export function buildDossierSummary(parcel, { photosCount = 0, measurements = []
   ];
 
   if (parcel.lat && parcel.lon) {
-    lines.push(`Coordenadas WGS84: ${Number(parcel.lat).toFixed(6)}, ${Number(parcel.lon).toFixed(6)}`);
+    lines.push(
+      `Coordenadas WGS84: ${Number(parcel.lat).toFixed(6)}, ${Number(parcel.lon).toFixed(6)}`
+    );
   }
 
   if (parcel.notes) {
     lines.push('', 'NOTAS PRIVADAS', '--------------', parcel.notes);
   }
 
-  lines.push('', 'FOTOS', '-----', photosCount > 0 ? `${photosCount} foto(s) adjunta(s)` : 'Sin fotos');
+  lines.push(
+    '',
+    'FOTOS',
+    '-----',
+    photosCount > 0 ? `${photosCount} foto(s) adjunta(s)` : 'Sin fotos'
+  );
 
   lines.push('', 'MEDICIONES PROPIAS', '------------------');
   if (measurements.length === 0) {

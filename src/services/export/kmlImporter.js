@@ -45,8 +45,11 @@ export const parseKmlString = (kmlText, defaultName = 'KML Importado') => {
     const nameMatch = kmlText.match(/<name[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?<\/name>/i);
     const parsedName = nameMatch && nameMatch[1] ? nameMatch[1].trim() : defaultName;
 
-    const descMatch = kmlText.match(/<description[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i);
-    const parsedNotes = descMatch && descMatch[1] ? descMatch[1].replace(/<[^>]+>/g, ' ').trim() : '';
+    const descMatch = kmlText.match(
+      /<description[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i
+    );
+    const parsedNotes =
+      descMatch && descMatch[1] ? descMatch[1].replace(/<[^>]+>/g, ' ').trim() : '';
 
     const isPolygon = /<Polygon[\s>]/i.test(kmlText);
 
