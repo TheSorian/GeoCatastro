@@ -1,24 +1,41 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { StyleSheet, View, Text, TextInput, ScrollView } from 'react-native';
 import {
-  StyleSheet,
-  View,
-  Text,
-  Modal,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Alert,
-} from 'react-native';
-import { getSavedMeasurements, removeMeasurement } from '../../services/storage/measurementsStorage';
+  getSavedMeasurements,
+  removeMeasurement,
+} from '../../services/storage/measurementsStorage';
 import { exportMeasurementToFormat } from '../../services/export/geoExporter';
 import { formatArea, formatDistance, formatDate } from '../../utils/formatters';
 import { useAppTheme } from '../../utils/theme';
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  ConfirmDialog,
+  EmptyState,
+  Icon,
+  IconButton,
+  ModalSheet,
+  useToast,
+} from '../../design';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../../design/tokens';
+
+/**
+ * Historial de mediciones guardadas. Migrado a ModalSheet y al sistema
+ * de diseño: confirmación propia de borrado, toast de resultado y
+ * exportación en chips.
+ */
+
+const FORMATS = ['kml', 'geojson', 'gpx', 'gml'];
 
 const SavedMeasurementsModal = ({ visible, onClose, onLoadMeasurement }) => {
   const { colors } = useAppTheme();
+  const toast = useToast();
   const [measurements, setMeasurements] = useState([]);
   const [filterText, setFilterText] = useState('');
   const [exportOpenId, setExportOpenId] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   useEffect(() => {
     if (visible) {
@@ -29,436 +46,234 @@ const SavedMeasurementsModal = ({ visible, onClose, onLoadMeasurement }) => {
 
   const loadData = async () => {
     try {
-      const data = await getSavedMeasurements();
-      setMeasurements(data);
+      setMeasurements(await getSavedMeasurements());
     } catch (e) {
-      console.error('Error cargando mediciones:', e);
+      toast.show('No se pudieron cargar las mediciones.', 'error');
     }
   };
 
-  const handleDelete = (item) => {
-    Alert.alert('Eliminar Medición', `¿Deseas eliminar la medición "${item.name}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Eliminar',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            const updated = await removeMeasurement(item.id);
-            setMeasurements(updated);
-          } catch (e) {
-            Alert.alert('Error', 'No se pudo eliminar la medición.');
-          }
-        },
-      },
-    ]);
+  const confirmDelete = async () => {
+    const item = pendingDelete;
+    setPendingDelete(null);
+    if (!item) return;
+    try {
+      const updated = await removeMeasurement(item.id);
+      setMeasurements(updated);
+      toast.show(`"${item.name}" eliminada.`, 'success');
+    } catch (e) {
+      toast.show('No se pudo eliminar la medición.', 'error');
+    }
   };
 
-  const filtered = measurements.filter((m) => {
-    if (!filterText.trim()) return true;
-    const term = filterText.toLowerCase();
-    const nameMatch = (m.name || '').toLowerCase().includes(term);
-    const notesMatch = (m.notes || '').toLowerCase().includes(term);
-    return nameMatch || notesMatch;
-  });
+  const filtered = useMemo(() => {
+    const term = filterText.trim().toLowerCase();
+    if (!term) return measurements;
+    return measurements.filter((m) =>
+      [m.name, m.notes].filter(Boolean).some((v) => String(v).toLowerCase().includes(term))
+    );
+  }, [measurements, filterText]);
 
   return (
-    <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
-        <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.primary }]}>
-              📂 Mis Mediciones Guardadas
-            </Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>✕</Text>
-            </TouchableOpacity>
-          </View>
-
+    <>
+      <ModalSheet
+        visible={visible}
+        onClose={onClose}
+        title="Mediciones guardadas"
+        subtitle={
+          measurements.length ? `${measurements.length} medición(es)` : 'Aún no hay ninguna'
+        }
+        icon="history"
+        heightRatio={0.88}
+        testID="saved-measurements-modal"
+      >
+        <View
+          style={[
+            styles.searchBox,
+            { backgroundColor: colors.inputBg, borderColor: colors.borderStrong },
+          ]}
+        >
+          <Icon name="search" size={18} color={colors.textMuted} />
           <TextInput
-            style={[
-              styles.searchInput,
-              {
-                borderColor: colors.borderStrong,
-                backgroundColor: colors.inputBg,
-                color: colors.text,
-              },
-            ]}
-            placeholder="Filtrar por nombre o notas..."
+            style={[styles.searchInput, { color: colors.text }]}
+            placeholder="Filtrar por nombre o notas"
             placeholderTextColor={colors.textMuted}
             value={filterText}
             onChangeText={setFilterText}
+            accessibilityLabel="Filtrar mediciones"
           />
-
-          <ScrollView style={styles.listScroll}>
-            {filtered.length === 0 ? (
-              <View style={styles.emptyContainer}>
-                <Text style={styles.emptyIcon}>📐</Text>
-                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                  No tienes mediciones guardadas aún.
-                </Text>
-                <Text style={[styles.emptySubText, { color: colors.textMuted }]}>
-                  Usa la herramienta de medir en el mapa y pulsa "Guardar" para conservarlas aquí.
-                </Text>
-              </View>
-            ) : (
-              filtered.map((item) => {
-                const isArea = item.mode === 'area';
-                const stats = item.stats || {};
-                const showFormats = exportOpenId === item.id;
-
-                return (
-                  <View
-                    key={item.id}
-                    style={[
-                      styles.itemCard,
-                      { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                    ]}
-                  >
-                    <View style={styles.itemHeader}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.itemTitle, { color: colors.text }]}>{item.name}</Text>
-                        <Text style={[styles.itemDate, { color: colors.textMuted }]}>
-                          🕒 {formatDate(item.createdAt)}
-                        </Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.typeBadge,
-                          { backgroundColor: isArea ? colors.primaryBg : colors.dangerBg },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.typeBadgeText,
-                            { color: isArea ? colors.primary : colors.danger },
-                          ]}
-                        >
-                          {isArea ? '📐 Área' : '📏 Distancia'}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.statsRow}>
-                      {isArea ? (
-                        <>
-                          <Text
-                            style={[
-                              styles.statChip,
-                              {
-                                color: colors.textSecondary,
-                                backgroundColor: colors.surface,
-                                borderColor: colors.border,
-                              },
-                            ]}
-                          >
-                            Área: <Text style={styles.bold}>{formatArea(stats.area)}</Text>
-                          </Text>
-                          <Text
-                            style={[
-                              styles.statChip,
-                              {
-                                color: colors.textSecondary,
-                                backgroundColor: colors.surface,
-                                borderColor: colors.border,
-                              },
-                            ]}
-                          >
-                            Perím.: <Text style={styles.bold}>{formatDistance(stats.perimeter)}</Text>
-                          </Text>
-                        </>
-                      ) : (
-                        <Text
-                          style={[
-                            styles.statChip,
-                            {
-                              color: colors.textSecondary,
-                              backgroundColor: colors.surface,
-                              borderColor: colors.border,
-                            },
-                          ]}
-                        >
-                          Distancia: <Text style={styles.bold}>{formatDistance(stats.distance)}</Text>
-                        </Text>
-                      )}
-                      <Text
-                        style={[
-                          styles.statChip,
-                          {
-                            color: colors.textSecondary,
-                            backgroundColor: colors.surface,
-                            borderColor: colors.border,
-                          },
-                        ]}
-                      >
-                        Puntos:{' '}
-                        <Text style={styles.bold}>
-                          {item.points?.length || stats.pointsCount || 0}
-                        </Text>
-                      </Text>
-                    </View>
-
-                    {item.notes ? (
-                      <Text
-                        style={[
-                          styles.itemNotes,
-                          { color: colors.textSecondary, backgroundColor: colors.surface },
-                        ]}
-                        numberOfLines={2}
-                      >
-                        📝 {item.notes}
-                      </Text>
-                    ) : null}
-
-                    <View style={styles.itemActionsRow}>
-                      <TouchableOpacity
-                        style={[styles.btnLoad, { backgroundColor: colors.primary }]}
-                        onPress={() => {
-                          onClose();
-                          onLoadMeasurement(item);
-                        }}
-                      >
-                        <Text style={[styles.btnLoadText, { color: colors.primaryText }]}>
-                          🗺️ Cargar en Mapa
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[
-                          styles.btnExport,
-                          { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
-                        ]}
-                        onPress={() => setExportOpenId(showFormats ? null : item.id)}
-                      >
-                        <Text style={[styles.btnExportText, { color: colors.primary }]}>
-                          📤 Exportar
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[
-                          styles.btnDelete,
-                          { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder },
-                        ]}
-                        onPress={() => handleDelete(item)}
-                      >
-                        <Text style={[styles.btnDeleteText, { color: colors.danger }]}>🗑</Text>
-                      </TouchableOpacity>
-                    </View>
-
-                    {showFormats && (
-                      <View style={styles.formatRow}>
-                        {['kml', 'geojson', 'gpx', 'gml'].map((fmt) => (
-                          <TouchableOpacity
-                            key={fmt}
-                            style={[
-                              styles.formatPill,
-                              { backgroundColor: colors.surface, borderColor: colors.primaryBorder },
-                            ]}
-                            onPress={() => {
-                              setExportOpenId(null);
-                              exportMeasurementToFormat(item, fmt);
-                            }}
-                          >
-                            <Text style={[styles.formatPillText, { color: colors.primary }]}>
-                              {fmt.toUpperCase()}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                );
-              })
-            )}
-          </ScrollView>
-
-          <TouchableOpacity
-            style={[styles.btnCloseFooter, { backgroundColor: colors.surfaceAlt }]}
-            onPress={onClose}
-          >
-            <Text style={[styles.btnCloseFooterText, { color: colors.textSecondary }]}>Cerrar</Text>
-          </TouchableOpacity>
+          {!!filterText && (
+            <IconButton
+              icon="close"
+              size={30}
+              iconSize={15}
+              variant="plain"
+              onPress={() => setFilterText('')}
+              accessibilityLabel="Limpiar filtro"
+            />
+          )}
         </View>
-      </View>
-    </Modal>
+
+        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+          {filtered.length === 0 ? (
+            <EmptyState
+              icon="measure"
+              title={filterText ? 'Sin resultados' : 'No hay mediciones guardadas'}
+              description={
+                filterText
+                  ? 'Prueba con otro nombre.'
+                  : 'Usa la herramienta de medir en el mapa y pulsa «Guardar» para conservarlas aquí.'
+              }
+            />
+          ) : (
+            filtered.map((item) => {
+              const isArea = item.mode === 'area';
+              const stats = item.stats || {};
+              const showFormats = exportOpenId === item.id;
+
+              return (
+                <Card key={item.id} style={styles.card}>
+                  <View style={styles.cardHeader}>
+                    <View style={styles.cardTitleWrap}>
+                      <Text
+                        style={[TYPOGRAPHY.subheading, { color: colors.text }]}
+                        numberOfLines={1}
+                      >
+                        {item.name}
+                      </Text>
+                      <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>
+                        {formatDate(item.createdAt)}
+                      </Text>
+                    </View>
+                    <Badge
+                      icon={isArea ? 'area' : 'ruler'}
+                      label={isArea ? 'Área' : 'Distancia'}
+                      tone={isArea ? 'primary' : 'warning'}
+                    />
+                  </View>
+
+                  <View style={styles.chipsRow}>
+                    {isArea ? (
+                      <>
+                        <Chip icon="area" label={formatArea(stats.area)} size="sm" />
+                        <Chip icon="perimeter" label={formatDistance(stats.perimeter)} size="sm" />
+                      </>
+                    ) : (
+                      <Chip icon="ruler" label={formatDistance(stats.distance)} size="sm" />
+                    )}
+                    <Chip
+                      icon="pin"
+                      label={`${item.points?.length || stats.pointsCount || 0} puntos`}
+                      size="sm"
+                    />
+                  </View>
+
+                  {!!item.notes && (
+                    <Text style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}>
+                      {item.notes}
+                    </Text>
+                  )}
+
+                  <View style={styles.actionsRow}>
+                    <Button
+                      title="Cargar"
+                      icon="map"
+                      size="sm"
+                      onPress={() => {
+                        onClose();
+                        onLoadMeasurement(item);
+                      }}
+                      style={styles.flex}
+                    />
+                    <Button
+                      title="Exportar"
+                      icon="export"
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => setExportOpenId(showFormats ? null : item.id)}
+                      style={styles.flex}
+                    />
+                    <IconButton
+                      icon="delete"
+                      size={36}
+                      iconSize={18}
+                      variant="plain"
+                      color={colors.danger}
+                      onPress={() => setPendingDelete(item)}
+                      accessibilityLabel={`Eliminar ${item.name}`}
+                    />
+                  </View>
+
+                  {showFormats && (
+                    <View
+                      style={[
+                        styles.exportRow,
+                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                      ]}
+                    >
+                      {FORMATS.map((fmt) => (
+                        <Chip
+                          key={fmt}
+                          label={fmt.toUpperCase()}
+                          tone="primary"
+                          onPress={() => {
+                            setExportOpenId(null);
+                            exportMeasurementToFormat(item, fmt);
+                          }}
+                        />
+                      ))}
+                    </View>
+                  )}
+                </Card>
+              );
+            })
+          )}
+        </ScrollView>
+      </ModalSheet>
+
+      <ConfirmDialog
+        visible={!!pendingDelete}
+        title="Eliminar medición"
+        message={`¿Quieres eliminar "${pendingDelete?.name || ''}"? Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        icon="delete"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmDelete}
+      />
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 16,
-  },
-  modalCard: {
-    borderRadius: 16,
-    width: '100%',
-    maxWidth: 440,
-    maxHeight: '85%',
-    padding: 18,
-    elevation: 10,
-  },
-  header: {
+  searchBox: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: SPACING.sm,
+    marginHorizontal: SPACING.lg,
+    paddingHorizontal: SPACING.md,
+    height: 44,
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  title: {
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  closeBtnText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  searchInput: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 13,
-    marginBottom: 12,
-  },
-  listScroll: {
-    maxHeight: 400,
-  },
-  emptyContainer: {
-    padding: 30,
-    alignItems: 'center',
-  },
-  emptyIcon: {
-    fontSize: 36,
-    marginBottom: 8,
-  },
-  emptyText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  emptySubText: {
-    fontSize: 12,
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 16,
-  },
-  itemCard: {
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 10,
-  },
-  itemHeader: {
+  searchInput: { flex: 1, fontSize: 14, paddingVertical: 0 },
+  list: { padding: SPACING.lg, gap: SPACING.md, paddingBottom: SPACING.xxl },
+  card: { gap: SPACING.sm },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  cardTitleWrap: { flex: 1, gap: 2 },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
+  actionsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
   },
-  itemTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  itemDate: {
-    fontSize: 11,
-    marginTop: 2,
-  },
-  typeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  typeBadgeText: {
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  statsRow: {
+  flex: { flex: 1 },
+  exportRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 8,
-  },
-  statChip: {
-    fontSize: 11,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  bold: {
-    fontWeight: 'bold',
-  },
-  itemNotes: {
-    fontSize: 12,
-    padding: 6,
-    borderRadius: 6,
-    marginTop: 6,
-    fontStyle: 'italic',
-  },
-  itemActionsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
-    alignItems: 'center',
-  },
-  btnLoad: {
-    flex: 2,
-    paddingVertical: 7,
-    borderRadius: 6,
-    alignItems: 'center',
-  },
-  btnLoadText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  btnExport: {
-    flex: 1,
-    borderWidth: 1,
-    paddingVertical: 7,
-    borderRadius: 6,
-    alignItems: 'center',
-  },
-  btnExportText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  btnDelete: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  btnDeleteText: {
-    fontSize: 12,
-  },
-  formatRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 8,
-  },
-  formatPill: {
-    flex: 1,
-    paddingVertical: 5,
-    borderRadius: 6,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  formatPillText: {
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-  btnCloseFooter: {
-    marginTop: 12,
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  btnCloseFooterText: {
-    fontWeight: 'bold',
-    fontSize: 13,
+    gap: SPACING.xs,
+    padding: SPACING.sm,
+    borderRadius: RADIUS.sm,
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });
 

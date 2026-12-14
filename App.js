@@ -2,10 +2,8 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   StyleSheet,
   View,
-  Alert,
   Animated,
   PanResponder,
-  TouchableOpacity,
   Text,
   ActivityIndicator,
   StatusBar,
@@ -17,8 +15,9 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import appConfig from './app.json';
 import { cadastreService } from './src/services/cadastre/CadastreService';
-import { checkAppUpdate } from './src/utils/versionChecker';
+import { notifyIfUpdateAvailable } from './src/utils/versionChecker';
 import { ThemeProvider, useAppTheme } from './src/utils/theme';
+import { ToastProvider, useToast, Fab, ConfirmDialog } from './src/design';
 
 // Hooks modulares
 import { useCadastreSearch } from './src/hooks/useCadastreSearch';
@@ -41,7 +40,12 @@ import SaveMeasurementModal from './src/components/Modals/SaveMeasurementModal';
 import SavedMeasurementsModal from './src/components/Modals/SavedMeasurementsModal';
 import DniModal from './src/components/Modals/DniModal';
 import FichaWebViewModal from './src/components/Modals/FichaWebViewModal';
+import { initObservability } from './src/services/observability/sentry';
 import SettingsModal from './src/components/Modals/SettingsModal';
+import RecentParcelsModal from './src/components/Modals/RecentParcelsModal';
+import GeofenceModal from './src/components/Modals/GeofenceModal';
+import OnboardingOverlay from './src/components/Onboarding/OnboardingOverlay';
+import CompareParcelsModal from './src/components/Modals/CompareParcelsModal';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -49,6 +53,7 @@ function GeoCatastroApp() {
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
+  const toast = useToast();
 
   // --- Estados de Capas ---
   const [showLayersModal, setShowLayersModal] = useState(false);
@@ -68,6 +73,10 @@ function GeoCatastroApp() {
   const [rusticModalVisible, setRusticModalVisible] = useState(false);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [showSubparcels, setShowSubparcels] = useState(false);
+  const [recentModalVisible, setRecentModalVisible] = useState(false);
+  const [compareVisible, setCompareVisible] = useState(false);
+  const [geofenceVisible, setGeofenceVisible] = useState(false);
+  const [compareIds, setCompareIds] = useState([]);
 
   const mapViewerRef = useRef(null);
   const savedDniRef = useRef('');
@@ -172,7 +181,7 @@ function GeoCatastroApp() {
   const CURRENT_VERSION = appConfig.expo.version;
 
   useEffect(() => {
-    checkAppUpdate(CURRENT_VERSION);
+    notifyIfUpdateAvailable(CURRENT_VERSION);
     liveLoc.initUserLocation();
     SplashScreen.hideAsync().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -221,8 +230,16 @@ function GeoCatastroApp() {
 
   const copyToClipboard = async (text) => {
     await Clipboard.setStringAsync(String(text || ''));
-    Alert.alert('Copiado', `Copiado al portapapeles:\n${text}`);
+    toast.show(`${text}`, 'success', { title: 'Copiado al portapapeles' });
   };
+
+  const handleToggleCompare = useCallback((item) => {
+    setCompareIds((prev) => {
+      if (prev.includes(item.id)) return prev.filter((id) => id !== item.id);
+      if (prev.length >= 2) return [prev[1], item.id];
+      return [...prev, item.id];
+    });
+  }, []);
 
   const stackBottom = cadastre.parcelDetails
     ? windowHeight * 0.38
@@ -234,6 +251,23 @@ function GeoCatastroApp() {
       edges={['left', 'right']}
     >
       <StatusBar barStyle={colors.statusBarStyle} translucent backgroundColor="transparent" />
+
+      {/* Onboarding de primera vez (una sola, se puede saltar) */}
+      <OnboardingOverlay />
+
+      {/* Confirmación de guardar una medición importada (sustituye a Alert) */}
+      <ConfirmDialog
+        visible={!!measurement.pendingImportedMeasurement}
+        title="Archivo importado"
+        message={`Se ha cargado «${measurement.pendingImportedMeasurement?.name || ''}» con ${
+          measurement.pendingImportedMeasurement?.points?.length || 0
+        } vértices. ¿Quieres guardarla en tus mediciones?`}
+        confirmLabel="Guardar"
+        cancelLabel="Solo ver en mapa"
+        icon="import"
+        onConfirm={measurement.confirmSaveImportedMeasurement}
+        onCancel={measurement.dismissImportedMeasurement}
+      />
 
       {/* 1. Barra Superior: Buscador O Panel de Medición */}
       {!measurement.measureMode ? (
@@ -256,6 +290,7 @@ function GeoCatastroApp() {
           onOpenRusticModal={() => setRusticModalVisible(true)}
           onOpenFavoritesModal={() => setFavModalVisible(true)}
           onOpenSettingsModal={() => setSettingsModalVisible(true)}
+          onOpenRecentModal={() => setRecentModalVisible(true)}
         />
       ) : (
         <MeasurePanel
@@ -309,77 +344,48 @@ function GeoCatastroApp() {
 
       {/* 3. Botonera Flotante Lateral Derecha */}
       <View style={[styles.mapButtonsStack, { bottom: stackBottom }]}>
-        <TouchableOpacity
-          style={[
-            styles.floatingToolBtn,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
+        <Fab
+          icon="layers"
           onPress={() => setShowLayersModal(true)}
-        >
-          <Text style={styles.floatingToolIcon}>🥞</Text>
-          <Text style={[styles.floatingToolLabel, { color: colors.text }]}>Capas</Text>
-        </TouchableOpacity>
+          accessibilityLabel="Abrir capas del mapa"
+        />
 
-        <TouchableOpacity
-          style={[
-            styles.floatingToolBtn,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-            measurement.measureMode && {
-              backgroundColor: colors.primaryBg,
-              borderWidth: 1.5,
-              borderColor: colors.primary,
-            },
-          ]}
+        <Fab
+          icon="measure"
+          active={Boolean(measurement.measureMode)}
           onPress={() => {
             if (measurement.measureMode) measurement.exitMeasureMode();
             else measurement.startMeasureMode('distance');
           }}
-        >
-          <Text style={styles.floatingToolIcon}>📏</Text>
-          <Text style={[styles.floatingToolLabel, { color: colors.text }]}>
-            {measurement.measureMode ? 'Midiendo' : 'Medir'}
-          </Text>
-        </TouchableOpacity>
+          accessibilityLabel={measurement.measureMode ? 'Salir de medición' : 'Medir en el mapa'}
+        />
 
-        <TouchableOpacity
-          style={[
-            styles.floatingToolBtn,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
+        <Fab
+          icon="crosshair"
           onPress={liveLoc.centerOnUser}
-        >
-          <Text style={styles.floatingToolIcon}>🎯</Text>
-          <Text style={[styles.floatingToolLabel, { color: colors.text }]}>Centrar</Text>
-        </TouchableOpacity>
+          accessibilityLabel="Centrar en mi ubicación"
+        />
 
-        <TouchableOpacity
-          style={[
-            styles.floatingGpsBtn,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-            liveLoc.isLiveTracking && {
-              backgroundColor: colors.primaryBg,
-              borderWidth: 2,
-              borderColor: colors.primary,
-            },
-          ]}
+        <Fab
+          icon={liveLoc.isLiveTracking ? 'compass' : 'gps'}
+          active={liveLoc.isLiveTracking}
           onPress={liveLoc.toggleLiveTracking}
-        >
-          <Text style={styles.floatingGpsIcon}>{liveLoc.isLiveTracking ? '🧭' : '📡'}</Text>
-          <Text
-            style={[
-              styles.floatingGpsLabel,
-              { color: colors.primary },
-              liveLoc.isLiveTracking && { fontWeight: 'bold' },
-            ]}
-          >
-            {liveLoc.isLiveTracking ? 'En Vivo' : 'Brújula'}
-          </Text>
-        </TouchableOpacity>
+          accessibilityLabel={
+            liveLoc.isLiveTracking
+              ? 'Desactivar seguimiento en vivo'
+              : 'Activar seguimiento en vivo'
+          }
+        />
       </View>
 
       {/* Indicador de descarga de Cédula PDF oficial */}
       {ficha.fichaLoading && (
-        <View style={[styles.fichaLoadingToast, { backgroundColor: colors.surface, borderColor: colors.primary }]}>
+        <View
+          style={[
+            styles.fichaLoadingToast,
+            { backgroundColor: colors.surface, borderColor: colors.primary },
+          ]}
+        >
           <ActivityIndicator size="small" color={colors.primary} />
           <Text style={[styles.fichaLoadingText, { color: colors.text }]}>
             Descargando Cédula Oficial...
@@ -420,6 +426,7 @@ function GeoCatastroApp() {
         showFavoritesOnMap={cadastre.showFavoritesOnMap}
         onToggleFavoritesOnMap={cadastre.setShowFavoritesOnMap}
         appVersion={CURRENT_VERSION}
+        onOpenGeofenceModal={() => setGeofenceVisible(true)}
       />
 
       <RusticSearchModal
@@ -438,6 +445,12 @@ function GeoCatastroApp() {
           setSaveFavModalVisible(true);
         }}
         onDataRestored={cadastre.refreshFavorites}
+        compareMode={{
+          enabled: true,
+          selectedIds: compareIds,
+          onToggle: handleToggleCompare,
+          onOpenCompare: () => setCompareVisible(true),
+        }}
       />
 
       <SaveFavoriteModal
@@ -490,6 +503,26 @@ function GeoCatastroApp() {
         onMessage={ficha.handleFichaMessage}
       />
 
+      <RecentParcelsModal
+        visible={recentModalVisible}
+        onClose={() => setRecentModalVisible(false)}
+        favoritesList={cadastre.favoritesList}
+        onSelectParcel={(item) => {
+          if (item?.lat && item?.lon) {
+            cadastre.fetchParcelByCoords(item.lat, item.lon);
+          }
+        }}
+      />
+
+      <GeofenceModal visible={geofenceVisible} onClose={() => setGeofenceVisible(false)} />
+
+      <CompareParcelsModal
+        visible={compareVisible}
+        onClose={() => setCompareVisible(false)}
+        favorites={cadastre.favoritesList}
+        selectedIds={compareIds}
+      />
+
       {/* 5. Tarjeta Deslizante de Información Catastral */}
       <ParcelDetailsSheet
         parcelDetails={cadastre.parcelDetails}
@@ -498,8 +531,6 @@ function GeoCatastroApp() {
         setShowSubparcels={setShowSubparcels}
         selectedSubparcel={cadastre.selectedSubparcel}
         setSelectedSubparcel={cadastre.setSelectedSubparcel}
-        subparcelFilter={cadastre.subparcelFilter}
-        setSubparcelFilter={cadastre.setSubparcelFilter}
         selectedRegion={cadastre.selectedRegion}
         onChangeRegion={cadastre.changeRegion}
         isCurrentFavorite={cadastre.isCurrentFavorite}
@@ -523,26 +554,85 @@ function GeoCatastroApp() {
   );
 }
 
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch() {
+    SplashScreen.hideAsync().catch(() => {});
+  }
+
+  render() {
+    if (this.state.error) {
+      const message =
+        this.state.error.stack || this.state.error.message || String(this.state.error);
+      return (
+        <View style={styles.bootError}>
+          <Text style={styles.bootErrorTitle}>GeoCatastro no ha podido arrancar</Text>
+          <Text selectable style={styles.bootErrorBody}>
+            {message}
+          </Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
+  // Observabilidad opcional: no-op si no hay EXPO_PUBLIC_SENTRY_DSN.
+  useEffect(() => {
+    initObservability();
+  }, []);
+
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <GeoCatastroApp />
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <View style={{ flex: 1 }}>
+      <AppErrorBoundary>
+        <SafeAreaProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <GeoCatastroApp />
+            </ToastProvider>
+          </ThemeProvider>
+        </SafeAreaProvider>
+      </AppErrorBoundary>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  bootError: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 24,
+    paddingTop: 64,
+  },
+  bootErrorTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111111',
+    marginBottom: 12,
+  },
+  bootErrorBody: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#333333',
+  },
   mapButtonsStack: {
     position: 'absolute',
-    right: 14,
+    right: 12,
     zIndex: 90,
-    gap: 10,
+    gap: 6,
     alignItems: 'center',
   },
-  floatingToolBtn: {
+  __unusedFloatingToolBtn: {
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -555,15 +645,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 3,
   },
-  floatingToolIcon: {
+  __unusedFloatingToolIcon: {
     fontSize: 18,
   },
-  floatingToolLabel: {
+  __unusedFloatingToolLabel: {
     fontSize: 9,
     fontWeight: 'bold',
     marginTop: -2,
   },
-  floatingGpsBtn: {
+  __unusedFloatingGpsBtn: {
     width: 50,
     height: 50,
     borderRadius: 25,
@@ -576,10 +666,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 4,
   },
-  floatingGpsIcon: {
+  __unusedFloatingGpsIcon: {
     fontSize: 20,
   },
-  floatingGpsLabel: {
+  __unusedFloatingGpsLabel: {
     fontSize: 9,
     fontWeight: 'bold',
     marginTop: -2,

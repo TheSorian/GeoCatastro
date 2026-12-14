@@ -1,8 +1,8 @@
 import * as WebBrowser from 'expo-web-browser';
 import { File, Paths } from 'expo-file-system';
-import { Alert } from 'react-native';
 import { arrayBufferToBase64 } from '../../../utils/base64';
 import { getNavarraHighlightInjectedJs } from '../injectedScripts';
+import { notify } from '../../../design/notify';
 
 export class NavarraProvider {
   async _queryIDENAWFS(layer, cqlFilter, signal) {
@@ -154,7 +154,9 @@ export class NavarraProvider {
 
   _extractMunNameFromHtml(html) {
     if (!html) return '';
-    const inputMatch = html.match(/<INPUT[^>]*NAME=["']?MUNICIPIO["']?[^>]*VALUE=["']([^"']+)["']/i);
+    const inputMatch = html.match(
+      /<INPUT[^>]*NAME=["']?MUNICIPIO["']?[^>]*VALUE=["']([^"']+)["']/i
+    );
     if (inputMatch && inputMatch[1]) return inputMatch[1].trim();
     const thMatch = html.match(/<th>\s*Municipio:\s*<\/th>\s*<td>([^<]+)<\/td>/i);
     if (thMatch && thMatch[1]) {
@@ -345,7 +347,15 @@ export class NavarraProvider {
   /**
    * Genera y descarga directamente la Cédula Parcelaria oficial en PDF desde Navarra (sin CAPTCHA).
    */
-  async fetchOfficialCedulaPdf({ mun, pol, par, subarea = '1', uuId = '', munName = '', allUnits = false }) {
+  async fetchOfficialCedulaPdf({
+    mun,
+    pol,
+    par,
+    subarea = '1',
+    uuId = '',
+    munName = '',
+    allUnits = false,
+  }) {
     try {
       if (!mun || !par) {
         return { success: false, reason: 'list_required' };
@@ -446,8 +456,8 @@ export class NavarraProvider {
     const title = uuId
       ? `Cédula · Unidad ${uuId}`
       : item?.interior
-      ? `Cédula · ${item.interior.slice(0, 28)}`
-      : 'Cédula Parcelaria · Navarra';
+        ? `Cédula · ${item.interior.slice(0, 28)}`
+        : 'Cédula Parcelaria · Navarra';
 
     return {
       mode: 'pdf_or_web',
@@ -598,7 +608,7 @@ export class NavarraProvider {
         showTitle: true,
       });
     } catch (err) {
-      Alert.alert('Error', 'No se pudo abrir la Ficha del Catastro de Navarra.');
+      notify('No se pudo abrir la Ficha del Catastro de Navarra.', 'error', { title: 'Error' });
     }
   }
 

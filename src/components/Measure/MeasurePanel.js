@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDistance, formatArea } from '../../utils/formatters';
 import { useAppTheme } from '../../utils/theme';
+import { Badge, Button, Chip, Icon, IconButton, SegmentedControl } from '../../design';
+import { ELEVATION, RADIUS, SPACING, TYPOGRAPHY } from '../../design/tokens';
+
+/**
+ * Panel de medición. Rediseñado para leerse en campo:
+ * la cifra principal manda, el resto son acciones claras con icono.
+ */
 
 const ACCURACY_THRESHOLDS = [8, 15, 25];
 
@@ -10,7 +17,12 @@ const EXPORT_FORMATS = [
   { key: 'kml', label: 'KML' },
   { key: 'geojson', label: 'GeoJSON' },
   { key: 'gpx', label: 'GPX' },
-  { key: 'gml', label: 'GML INSPIRE' },
+  { key: 'gml', label: 'GML' },
+];
+
+const MODE_OPTIONS = [
+  { value: 'distance', label: 'Distancia' },
+  { value: 'area', label: 'Área y perímetro' },
 ];
 
 const MeasurePanel = ({
@@ -36,311 +48,196 @@ const MeasurePanel = ({
   const { colors } = useAppTheme();
   const [showExportPicker, setShowExportPicker] = useState(false);
 
-  const hasPoints = (measureStats?.pointsCount || 0) > 0;
+  const pointsCount = measureStats?.pointsCount || 0;
+  const hasPoints = pointsCount > 0;
+  const canCloseShape = pointsCount >= 3;
+
+  const mainValue =
+    measureMode === 'distance'
+      ? formatDistance(measureStats?.distance)
+      : formatArea(measureStats?.area);
 
   return (
     <View
       style={[
-        styles.measurePanel,
+        styles.panel,
+        ELEVATION.md,
         {
-          top: Math.max(insets.top + 8, 12),
+          top: Math.max(insets.top + SPACING.sm, 12),
           backgroundColor: colors.surface,
           borderColor: colors.border,
-          borderWidth: colors.mode === 'contrast' ? 1.5 : 0,
+          borderWidth: colors.mode === 'contrast' ? 1.5 : StyleSheet.hairlineWidth,
         },
       ]}
     >
-      <View style={styles.measureTabsRow}>
-        <TouchableOpacity
-          style={[
-            styles.measureTab,
-            { backgroundColor: colors.surfaceAlt },
-            measureMode === 'distance' && {
-              backgroundColor: colors.primaryBg,
-              borderWidth: 1,
-              borderColor: colors.primary,
-            },
-          ]}
-          onPress={() => startMeasureMode('distance')}
-        >
-          <Text
-            style={[
-              styles.measureTabText,
-              { color: colors.textSecondary },
-              measureMode === 'distance' && { color: colors.primary, fontWeight: 'bold' },
-            ]}
-          >
-            📏 Distancia
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.measureTab,
-            { backgroundColor: colors.surfaceAlt },
-            measureMode === 'area' && {
-              backgroundColor: colors.primaryBg,
-              borderWidth: 1,
-              borderColor: colors.primary,
-            },
-          ]}
-          onPress={() => startMeasureMode('area')}
-        >
-          <Text
-            style={[
-              styles.measureTabText,
-              { color: colors.textSecondary },
-              measureMode === 'area' && { color: colors.primary, fontWeight: 'bold' },
-            ]}
-          >
-            📐 Área y Perímetro
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.measureExitBtn,
-            { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder },
-          ]}
+      {/* Modo y salida */}
+      <View style={styles.topRow}>
+        <SegmentedControl
+          options={MODE_OPTIONS}
+          value={measureMode}
+          onChange={(mode) => startMeasureMode(mode)}
+          style={styles.segmented}
+        />
+        <IconButton
+          icon="close"
+          variant="surface"
+          color={colors.danger}
           onPress={exitMeasureMode}
-        >
-          <Text style={[styles.measureExitBtnText, { color: colors.danger }]}>✕ Salir</Text>
-        </TouchableOpacity>
+          accessibilityLabel="Salir del modo medición"
+        />
       </View>
 
+      {/* Cifra principal */}
       <View
-        style={[
-          styles.measureDisplayBox,
-          { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-        ]}
+        style={[styles.display, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
       >
-        {measureMode === 'distance' ? (
-          <View>
-            <Text style={[styles.measureMainValue, { color: colors.primary }]}>
-              📏 {formatDistance(measureStats.distance)}
-            </Text>
-            <Text style={[styles.measureSubText, { color: colors.textSecondary }]}>
-              {measureStats.pointsCount === 0
-                ? 'Toca en el mapa o pulsa "Caminar" para medir'
-                : `${measureStats.pointsCount} vértice(s) · Arrastra los puntos para ajustar`}
-            </Text>
-          </View>
-        ) : (
-          <View>
-            <Text style={[styles.measureMainValue, { color: colors.primary }]}>
-              📐 {formatArea(measureStats.area)}
-            </Text>
-            <Text style={[styles.measureSubText, { color: colors.textSecondary }]}>
-              {measureStats.pointsCount < 3
-                ? 'Toca al menos 3 puntos en el mapa para cerrar el polígono'
-                : `Perímetro: ${formatDistance(measureStats.perimeter)} | ${measureStats.pointsCount} vértices`}
-            </Text>
-          </View>
-        )}
+        <View style={styles.displayHeader}>
+          <Icon
+            name={measureMode === 'distance' ? 'ruler' : 'area'}
+            size={18}
+            color={colors.primary}
+          />
+          <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>
+            {measureMode === 'distance' ? 'DISTANCIA' : 'SUPERFICIE'}
+          </Text>
+        </View>
+        <Text style={[styles.mainValue, { color: colors.primary }]}>{mainValue}</Text>
+        <Text style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}>
+          {measureMode === 'distance'
+            ? pointsCount === 0
+              ? 'Toca el mapa o usa «Caminar» para empezar'
+              : `${pointsCount} vértice(s) · arrastra los puntos para ajustar`
+            : canCloseShape
+              ? `Perímetro ${formatDistance(measureStats?.perimeter)} · ${pointsCount} vértices`
+              : 'Necesitas al menos 3 puntos para cerrar el polígono'}
+        </Text>
+
+        <View style={styles.badgeRow}>
+          {isWalkingRecording && (
+            <Badge
+              tone="danger"
+              icon="walk"
+              label={`Grabando · ${liveGpsAccuracy !== null ? `±${liveGpsAccuracy} m` : 'sin señal'}`}
+            />
+          )}
+          {!isWalkingRecording && measureStats?.snapped && (
+            <Badge tone="success" icon="snap" label="Ajustado a esquina oficial" />
+          )}
+        </View>
 
         {isWalkingRecording && (
-          <View style={styles.walkStatusContainer}>
-            <View
-              style={[
-                styles.walkingBadge,
-                { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder },
-              ]}
-            >
-              <Text style={[styles.walkingBadgeText, { color: colors.danger }]}>
-                🚶‍♂️ Grabando GPS ·{' '}
-                {liveGpsAccuracy !== null ? `±${liveGpsAccuracy} m` : 'Buscando señal...'}
-              </Text>
+          <View style={styles.thresholdRow}>
+            <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>PRECISIÓN MÁXIMA</Text>
+            <View style={styles.thresholdChips}>
+              {ACCURACY_THRESHOLDS.map((val) => (
+                <Chip
+                  key={val}
+                  label={`${val} m`}
+                  active={walkMaxAccuracy === val}
+                  onPress={() => onChangeWalkMaxAccuracy?.(val)}
+                  accessibilityLabel={`Umbral de precisión ${val} metros`}
+                />
+              ))}
             </View>
-            <View style={styles.thresholdRow}>
-              <Text style={[styles.thresholdLabel, { color: colors.textMuted }]}>Umbral máx:</Text>
-              {ACCURACY_THRESHOLDS.map((val) => {
-                const active = walkMaxAccuracy === val;
-                return (
-                  <TouchableOpacity
-                    key={val}
-                    style={[
-                      styles.thresholdPill,
-                      { backgroundColor: colors.border },
-                      active && { backgroundColor: colors.primary },
-                    ]}
-                    onPress={() => onChangeWalkMaxAccuracy?.(val)}
-                  >
-                    <Text
-                      style={[
-                        styles.thresholdPillText,
-                        { color: colors.textSecondary },
-                        active && { color: colors.primaryText, fontWeight: 'bold' },
-                      ]}
-                    >
-                      {val}m
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {!isWalkingRecording && measureStats.snapped && (
-          <View
-            style={[
-              styles.snapBadge,
-              { backgroundColor: colors.successBg, borderColor: colors.successBorder },
-            ]}
-          >
-            <Text style={[styles.snapBadgeText, { color: colors.success }]}>
-              🧲 Vértice ajustado a esquina oficial
-            </Text>
           </View>
         )}
       </View>
 
-      {/* Fila 1 de Acciones */}
-      <View style={styles.measureActionsRow}>
-        <TouchableOpacity
-          style={[
-            styles.measureActionBtn,
-            isWalkingRecording
-              ? { backgroundColor: colors.danger, borderColor: colors.danger }
-              : { backgroundColor: colors.successBg, borderColor: colors.successBorder },
-          ]}
+      {/* Acciones principales */}
+      <View style={styles.actionsRow}>
+        <Button
+          title={isWalkingRecording ? 'Detener' : 'Caminar'}
+          icon={isWalkingRecording ? 'check' : 'walk'}
+          variant={isWalkingRecording ? 'danger' : 'secondary'}
           onPress={onToggleWalkRecording}
-        >
-          <Text
-            style={[
-              styles.measureActionBtnText,
-              { color: isWalkingRecording ? '#fff' : colors.success, fontWeight: 'bold' },
-            ]}
-          >
-            {isWalkingRecording ? '⏹️ Detener' : '🚶‍♂️ Caminar'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.measureActionBtn,
-            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-            !hasPoints && styles.btnDisabled,
-          ]}
+          style={styles.flex}
+        />
+        <IconButton
+          icon="undo"
           onPress={undoMeasurePoint}
           disabled={!hasPoints || isWalkingRecording}
-        >
-          <Text style={[styles.measureActionBtnText, { color: colors.text }]}>↩ Deshacer</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.measureActionBtn,
-            snapEnabled
-              ? { backgroundColor: colors.successBg, borderColor: colors.successBorder }
-              : { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-          ]}
+          accessibilityLabel="Deshacer último punto"
+        />
+        <IconButton
+          icon="snap"
+          active={snapEnabled}
           onPress={toggleSnap}
-        >
-          <Text
-            style={[
-              styles.measureActionBtnText,
-              { color: snapEnabled ? colors.success : colors.textSecondary },
-              snapEnabled && { fontWeight: 'bold' },
-            ]}
-          >
-            {snapEnabled ? '🧲 Imán: SÍ' : '🧲 Imán: NO'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.measureActionBtn,
-            { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder },
-            !hasPoints && styles.btnDisabled,
-          ]}
+          accessibilityLabel={
+            snapEnabled ? 'Desactivar imán de vértices' : 'Activar imán de vértices'
+          }
+        />
+        <IconButton
+          icon="delete"
+          color={colors.danger}
           onPress={clearMeasurePoints}
           disabled={!hasPoints || isWalkingRecording}
-        >
-          <Text style={[styles.measureActionBtnText, { color: colors.danger }]}>🗑 Limpiar</Text>
-        </TouchableOpacity>
+          accessibilityLabel="Limpiar medición"
+        />
       </View>
 
-      {/* Fila 2 de Acciones */}
-      <View style={[styles.measureActionsRow, { marginTop: 6 }]}>
-        <TouchableOpacity
-          style={[
-            styles.measureToolBtn,
-            { backgroundColor: colors.primary, borderColor: colors.primary },
-            !hasPoints && styles.btnDisabled,
-          ]}
+      {/* Guardar / historial / exportar / importar */}
+      <View style={styles.secondaryRow}>
+        <Button
+          title="Guardar"
+          icon="save"
+          size="sm"
           onPress={onOpenSaveModal}
           disabled={!hasPoints || isWalkingRecording}
-        >
-          <Text style={[styles.measureToolBtnTextPrimary, { color: colors.primaryText }]}>
-            💾 Guardar
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.measureToolBtn,
-            { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
-          ]}
+          style={[styles.flex, styles.compactBtn]}
+          textStyle={styles.compactBtnText}
+        />
+        <Button
+          title="Historial"
+          icon="history"
+          size="sm"
+          variant="secondary"
           onPress={onOpenSavedModal}
           disabled={isWalkingRecording}
-        >
-          <Text style={[styles.measureToolBtnText, { color: colors.primary }]}>📂 Historial</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.measureToolBtn,
-            { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
-            !hasPoints && styles.btnDisabled,
-          ]}
+          style={[styles.flex, styles.compactBtn]}
+          textStyle={styles.compactBtnText}
+        />
+        <Button
+          title="Exportar"
+          icon="export"
+          size="sm"
+          variant="secondary"
           onPress={() => setShowExportPicker((v) => !v)}
           disabled={!hasPoints || isWalkingRecording}
-        >
-          <Text style={[styles.measureToolBtnText, { color: colors.primary }]}>📤 Exportar</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.measureToolBtn,
-            { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
-          ]}
+          style={[styles.flex, styles.compactBtn]}
+          textStyle={styles.compactBtnText}
+        />
+        <IconButton
+          icon="import"
+          size={36}
+          iconSize={18}
+          variant="secondary"
           onPress={onImportGeo}
           disabled={isWalkingRecording}
-        >
-          <Text style={[styles.measureToolBtnText, { color: colors.primary }]}>📥 Importar</Text>
-        </TouchableOpacity>
+          accessibilityLabel="Importar archivo geográfico"
+        />
       </View>
 
-      {/* Selector multi-formato inline (KML, GeoJSON, GPX, GML INSPIRE) */}
       {showExportPicker && hasPoints && (
         <View
           style={[
-            styles.exportFormatRow,
+            styles.exportRow,
             { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
           ]}
         >
-          {EXPORT_FORMATS.map((fmt) => (
-            <TouchableOpacity
-              key={fmt.key}
-              style={[
-                styles.exportFormatPill,
-                { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
-              ]}
-              onPress={() => {
-                setShowExportPicker(false);
-                onExportFormat?.(fmt.key);
-              }}
-            >
-              <Text style={[styles.exportFormatText, { color: colors.primary }]}>{fmt.label}</Text>
-            </TouchableOpacity>
-          ))}
-          <TouchableOpacity
-            style={styles.exportFormatClose}
-            onPress={() => setShowExportPicker(false)}
-          >
-            <Text style={{ color: colors.textMuted, fontWeight: 'bold', fontSize: 12 }}>✕</Text>
-          </TouchableOpacity>
+          <Text style={[TYPOGRAPHY.label, { color: colors.textMuted }]}>FORMATO DE SALIDA</Text>
+          <View style={styles.exportChips}>
+            {EXPORT_FORMATS.map((fmt) => (
+              <Chip
+                key={fmt.key}
+                label={fmt.label}
+                tone="primary"
+                onPress={() => {
+                  setShowExportPicker(false);
+                  onExportFormat?.(fmt.key);
+                }}
+              />
+            ))}
+          </View>
         </View>
       )}
     </View>
@@ -348,163 +245,41 @@ const MeasurePanel = ({
 };
 
 const styles = StyleSheet.create({
-  measurePanel: {
+  panel: {
     position: 'absolute',
-    left: 14,
-    right: 14,
-    padding: 12,
-    borderRadius: 14,
+    left: 12,
+    right: 12,
+    padding: SPACING.md,
+    borderRadius: RADIUS.lg,
     zIndex: 100,
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 5,
+    gap: SPACING.sm,
   },
-  measureTabsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-    gap: 6,
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  segmented: { flex: 1 },
+  display: {
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: SPACING.md,
+    gap: SPACING.xs,
   },
-  measureTab: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 8,
-    alignItems: 'center',
+  displayHeader: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  mainValue: { fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.5 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs, marginTop: SPACING.xs },
+  thresholdRow: { marginTop: SPACING.sm, gap: SPACING.xs },
+  thresholdChips: { flexDirection: 'row', gap: SPACING.xs },
+  actionsRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  secondaryRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  flex: { flex: 1 },
+  // Con cuatro controles en una fila, el padding por defecto recorta las etiquetas.
+  compactBtn: { paddingHorizontal: SPACING.xs },
+  compactBtnText: { fontSize: 12 },
+  exportRow: {
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: SPACING.sm,
+    gap: SPACING.xs,
   },
-  measureTabText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  measureExitBtn: {
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  measureExitBtnText: {
-    fontWeight: 'bold',
-    fontSize: 12,
-  },
-  measureDisplayBox: {
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-    alignItems: 'center',
-    marginVertical: 4,
-  },
-  measureMainValue: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  measureSubText: {
-    fontSize: 11,
-    marginTop: 3,
-    textAlign: 'center',
-  },
-  walkStatusContainer: {
-    alignItems: 'center',
-    marginTop: 6,
-    gap: 5,
-  },
-  walkingBadge: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  walkingBadgeText: {
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  thresholdRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  thresholdLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  thresholdPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  thresholdPillText: {
-    fontSize: 10,
-  },
-  snapBadge: {
-    marginTop: 6,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  snapBadgeText: {
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-  measureActionsRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 4,
-  },
-  measureActionBtn: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 6,
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  measureActionBtnText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  measureToolBtn: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 6,
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  measureToolBtnText: {
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  measureToolBtnTextPrimary: {
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  btnDisabled: {
-    opacity: 0.4,
-  },
-  exportFormatRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 8,
-    padding: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  exportFormatPill: {
-    flex: 1,
-    paddingVertical: 6,
-    borderRadius: 6,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  exportFormatText: {
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  exportFormatClose: {
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-  },
+  exportChips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
 });
 
 export default MeasurePanel;

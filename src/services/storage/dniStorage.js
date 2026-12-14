@@ -34,7 +34,9 @@ export async function getStoredDni() {
  * Guarda el DNI/NIF en SecureStore.
  */
 export async function saveStoredDni(dni) {
-  const clean = String(dni || '').trim().toUpperCase();
+  const clean = String(dni || '')
+    .trim()
+    .toUpperCase();
   if (!clean) {
     await clearStoredDni();
     return '';

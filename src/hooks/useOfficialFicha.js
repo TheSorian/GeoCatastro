@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Share } from 'react-native';
+import { Share } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { cadastreService } from '../services/cadastre/CadastreService';
 import { clearStoredDni, getStoredDni, saveStoredDni } from '../services/storage/dniStorage';
+import { notify } from '../design/notify';
 
 export function useOfficialFicha({ selectedRegion, parcelDetails }) {
   const [savedDni, setSavedDni] = useState('');
@@ -64,8 +65,8 @@ export function useOfficialFicha({ selectedRegion, parcelDetails }) {
             setFichaWebViewVisible(true);
             return;
           }
-        } catch (e) {}
-        finally {
+        } catch (e) {
+        } finally {
           setFichaLoading(false);
         }
 
@@ -191,7 +192,7 @@ export function useOfficialFicha({ selectedRegion, parcelDetails }) {
       }
     } catch (error) {
       console.error('Error compartiendo PDF:', error);
-      Alert.alert('Error', 'No se pudo compartir el PDF de la ficha.');
+      notify('No se pudo compartir el PDF de la ficha.', 'error', { title: 'Error' });
     }
   }, [fichaPdfFileUri, fichaPdfDataUrl, fichaPdfBase64, fichaTitle, fichaPdfUrl]);
 

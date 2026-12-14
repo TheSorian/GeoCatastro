@@ -1,135 +1,92 @@
 import React from 'react';
-import { StyleSheet, View, Text, Modal, TextInput, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, Text, TextInput } from 'react-native';
 import { useAppTheme } from '../../utils/theme';
+import { Button, Icon, ModalSheet } from '../../design';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../../design/tokens';
 
+/** Petición del NIF para la Sede de Bizkaia. Migrado a ModalSheet. */
 const DniModal = ({ visible, onClose, dniInput, setDniInput, onSaveDni }) => {
   const { colors } = useAppTheme();
 
   return (
-    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.modalBackdrop, { backgroundColor: colors.backdrop }]}>
-        <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.text }]}>🆔 NIF / DNI Solicitante</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>✕</Text>
-            </TouchableOpacity>
-          </View>
-
-          <Text style={[styles.description, { color: colors.textSecondary }]}>
-            La Sede Oficial de Bizkaia requiere el NIF del solicitante para generar y descargar fichas catastrales oficiales. Se guardará cifrado en tu dispositivo.
-          </Text>
-
-          <TextInput
-            style={[
-              styles.input,
-              {
-                borderColor: colors.primary,
-                backgroundColor: colors.inputBg,
-                color: colors.text,
-              },
-            ]}
-            placeholder="Ej: 12345678Z"
-            placeholderTextColor={colors.textMuted}
-            value={dniInput}
-            onChangeText={setDniInput}
-            autoCapitalize="characters"
-            maxLength={9}
+    <ModalSheet
+      visible={visible}
+      onClose={onClose}
+      title="NIF / DNI del solicitante"
+      subtitle="La Sede de Bizkaia lo exige para emitir la ficha"
+      icon="security"
+      heightRatio={0.52}
+      footer={
+        <View style={styles.footer}>
+          <Button title="Cancelar" variant="secondary" onPress={onClose} style={styles.flex} />
+          <Button
+            title="Guardar y abrir"
+            icon="document"
+            onPress={() => onSaveDni(dniInput)}
+            disabled={!String(dniInput || '').trim()}
+            style={styles.flex2}
           />
-
-          <View style={styles.actionsRow}>
-            <TouchableOpacity
-              style={[styles.btnCancel, { backgroundColor: colors.surfaceAlt }]}
-              onPress={onClose}
-            >
-              <Text style={[styles.btnCancelText, { color: colors.textSecondary }]}>Cancelar</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.btnSave, { backgroundColor: colors.primary }]}
-              onPress={() => onSaveDni(dniInput)}
-            >
-              <Text style={[styles.btnSaveText, { color: colors.primaryText }]}>
-                Guardar y Abrir
-              </Text>
-            </TouchableOpacity>
-          </View>
         </View>
+      }
+      testID="dni-modal"
+    >
+      <View style={styles.content}>
+        <View
+          style={[
+            styles.infoBox,
+            { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
+          ]}
+        >
+          <Icon name="lock" size={18} color={colors.primary} />
+          <Text style={[TYPOGRAPHY.caption, styles.infoText, { color: colors.textSecondary }]}>
+            Se guarda cifrado en el dispositivo con Expo SecureStore y solo se usa para
+            autorrellenar el formulario oficial de Bizkaia.
+          </Text>
+        </View>
+
+        <TextInput
+          style={[
+            styles.input,
+            { borderColor: colors.primary, backgroundColor: colors.inputBg, color: colors.text },
+          ]}
+          placeholder="Ej: 12345678Z"
+          placeholderTextColor={colors.textMuted}
+          value={dniInput}
+          onChangeText={setDniInput}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={9}
+          accessibilityLabel="NIF o DNI"
+        />
       </View>
-    </Modal>
+    </ModalSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    borderRadius: 16,
-    width: '100%',
-    maxWidth: 400,
-    padding: 20,
-    elevation: 10,
-  },
-  header: {
+  content: { paddingHorizontal: SPACING.lg, gap: SPACING.md },
+  infoBox: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    gap: SPACING.sm,
+    alignItems: 'flex-start',
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: SPACING.md,
   },
-  title: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  closeBtnText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  description: {
-    fontSize: 13,
-    marginVertical: 10,
-    lineHeight: 18,
-  },
+  infoText: { flex: 1 },
   input: {
-    borderWidth: 1.5,
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    fontWeight: 'bold',
+    height: 52,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    paddingHorizontal: SPACING.md,
+    fontSize: 18,
+    fontWeight: '700',
     letterSpacing: 2,
     textAlign: 'center',
-    marginVertical: 10,
   },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 10,
-  },
-  btnCancel: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  btnCancelText: {
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
-  btnSave: {
-    flex: 2,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  btnSaveText: {
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
+  footer: { flexDirection: 'row', gap: SPACING.sm, paddingBottom: SPACING.md },
+  flex: { flex: 1 },
+  flex2: { flex: 1.4 },
 });
 
 export default DniModal;

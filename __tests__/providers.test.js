@@ -125,7 +125,8 @@ describe('Cadastre providers parsers & direct ficha config', () => {
     global.fetch
       .mockResolvedValueOnce({
         ok: true,
-        text: async () => "<script>function go(){location.replace('fin_cedula.ashx?file=0595303870000102.pdf')}</script>",
+        text: async () =>
+          "<script>function go(){location.replace('fin_cedula.ashx?file=0595303870000102.pdf')}</script>",
       })
       .mockResolvedValueOnce({
         ok: true,
@@ -154,7 +155,15 @@ describe('Cadastre providers parsers & direct ficha config', () => {
       </table>
     `;
     const navarra = new NavarraProvider();
-    const parsed = navarra._parseSubparcelsFromHTML(html, '1', 'PZ CONSISTORIAL', '201', '1', '1', 'NA_201_1_1');
+    const parsed = navarra._parseSubparcelsFromHTML(
+      html,
+      '1',
+      'PZ CONSISTORIAL',
+      '201',
+      '1',
+      '1',
+      'NA_201_1_1'
+    );
     expect(parsed.munName).toBe('PAMPLONA / IRUÑA');
     expect(parsed.parsed).toHaveLength(1);
     expect(parsed.parsed[0].ref20).toBe('310000000001651017BW');
@@ -221,7 +230,13 @@ describe('Cadastre providers parsers & direct ficha config', () => {
           {
             geometry: {
               type: 'Polygon',
-              coordinates: [[[582000, 4796000], [582020, 4796000], [582020, 4796020]]],
+              coordinates: [
+                [
+                  [582000, 4796000],
+                  [582020, 4796000],
+                  [582020, 4796020],
+                ],
+              ],
             },
           },
         ],
@@ -234,5 +249,69 @@ describe('Cadastre providers parsers & direct ficha config', () => {
     expect(Array.isArray(verts[0])).toBe(true);
     expect(verts[0][0]).toBeGreaterThan(43);
     expect(verts[0][1]).toBeLessThan(-1);
+  });
+});
+
+describe('StateProvider - datos oficiales ampliados (antigüedad, coeficiente, unidades constructivas)', () => {
+  beforeEach(() => {
+    global.fetch = jest.fn();
+  });
+
+  test('extrae antigüedad, coeficiente de participación y unidades constructivas en urbana', async () => {
+    const xml = `
+      <consulta_dnp>
+        <bico>
+          <bi>
+            <idbi><cn>UR</cn><rc><pc1>1234567</pc1><pc2>VK4713F</pc2><car>0001</car><cc1>A</cc1><cc2>B</cc2></rc></idbi>
+            <dt><loine><cp>28</cp><cm>079</cm></loine><cmc>900</cmc><nm>MADRID</nm><np>MADRID</np>
+              <locs><lous><lourb><dp>28001</dp><dir><tv>CL</tv><nv>ALCALA</nv><pnp>10</pnp></dir></lourb></lous></locs>
+            </dt>
+            <ldt>CL ALCALA 10, MADRID (MADRID) 28001</ldt>
+            <debi><luso>Vivienda</luso><sfc>95</sfc><cpt>3333</cpt><ant>1985</ant></debi>
+            <lcons>
+              <lcd>VIVIENDA</lcd>
+              <dfcons><stl>95</stl></dfcons>
+              <dt><lourb><loint><pt>01</pt><pu>A</pu></loint></lourb></dt>
+            </lcons>
+          </bi>
+        </bico>
+      </consulta_dnp>
+    `;
+    global.fetch.mockResolvedValueOnce({ text: async () => xml });
+
+    const res = await new StateProvider().fetchFullParcelDetails(
+      '1234567VK4713F0001AB',
+      40.4,
+      -3.7
+    );
+
+    expect(res.parcelDetails.antiguedad).toBe('1985');
+    expect(res.parcelDetails.coeficiente).toBe('33,33 %');
+    expect(res.parcelDetails.unidadesConstructivas).toHaveLength(1);
+    expect(res.parcelDetails.unidadesConstructivas[0]).toEqual(
+      expect.objectContaining({ uso: 'VIVIENDA', superficie: '95 m²' })
+    );
+  });
+
+  test('en rústica de un solo inmueble no inventa antigüedad ni unidades constructivas', async () => {
+    const xml = `
+      <consulta_dnp>
+        <bico>
+          <bi>
+            <idbi><cn>RU</cn><rc><pc1>40059A0</pc1><pc2>2305051</pc2><car>0000</car><cc1>Q</cc1><cc2>Z</cc2></rc></idbi>
+            <dt><loine><cp>40</cp><cm>059</cm></loine><cmc>059</cmc><nm>CIDONES</nm><np>SORIA</np></dt>
+            <ldt>Polígono 23 Parcela 5051 CIDONES (SORIA)</ldt>
+            <debi><luso>Agrario</luso><sfc>14250</sfc></debi>
+          </bi>
+        </bico>
+      </consulta_dnp>
+    `;
+    global.fetch.mockResolvedValueOnce({ text: async () => xml });
+
+    const res = await new StateProvider().fetchFullParcelDetails('40059A02305051', 41.8, -2.6);
+
+    expect(res.parcelDetails.antiguedad).toBe('');
+    expect(res.parcelDetails.coeficiente).toBe('');
+    expect(res.parcelDetails.unidadesConstructivas).toEqual([]);
   });
 });

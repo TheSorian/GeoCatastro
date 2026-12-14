@@ -1,5 +1,6 @@
 import { Share, Alert } from 'react-native';
 import { formatUtm } from './coordinates';
+import { notify } from '../design/notify';
 
 function getOfficialPortalLink(parcelDetails, region) {
   const ref = encodeURIComponent(String(parcelDetails?.refCat || '').trim());
@@ -37,7 +38,7 @@ function getOfficialPortalLink(parcelDetails, region) {
 export async function shareParcelSummary(parcelDetails, region = 'ES') {
   if (!parcelDetails) return;
 
-  const lines = ['📍 Ficha GeoCatastro'];
+  const lines = ['Ficha GeoCatastro'];
   if (parcelDetails.address) {
     lines.push(`Dirección: ${parcelDetails.address}`);
   }
@@ -73,6 +74,6 @@ export async function shareParcelSummary(parcelDetails, region = 'ES') {
       message: lines.join('\n'),
     });
   } catch (err) {
-    Alert.alert('Error', 'No se pudo compartir la ficha de la parcela.');
+    notify('No se pudo compartir la ficha de la parcela.', 'error', { title: 'Error' });
   }
 }

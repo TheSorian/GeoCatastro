@@ -1,0 +1,8 @@
+node_modules
+package-lock.json
+android
+ios
+.expo
+coverage
+src/services/cadastre/injectedScripts.js
+src/map

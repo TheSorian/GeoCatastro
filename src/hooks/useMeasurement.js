@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { gpsWalkTracker } from '../services/location/gpsWalkTracker';
 import { saveMeasurement } from '../services/storage/measurementsStorage';
 import { exportMeasurementToFormat, importGeoFile } from '../services/export/geoExporter';
 import { cadastreService } from '../services/cadastre/CadastreService';
+import { notify } from '../design/notify';
 
 const INITIAL_STATS = {
   distance: 0,
@@ -23,6 +23,7 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
   const [liveGpsAccuracy, setLiveGpsAccuracy] = useState(null);
   const [saveMeasureModalVisible, setSaveMeasureModalVisible] = useState(false);
   const [savedMeasuresModalVisible, setSavedMeasuresModalVisible] = useState(false);
+  const [pendingImportedMeasurement, setPendingImportedMeasurement] = useState(null);
 
   const startMeasureMode = useCallback(
     (mode) => {
@@ -80,10 +81,9 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
       gpsWalkTracker.stopRecording();
       setIsWalkingRecording(false);
       setLiveGpsAccuracy(null);
-      Alert.alert(
-        'Caminata Finalizada',
-        'Se han registrado los vértices del perímetro en el mapa.'
-      );
+      notify('Se han registrado los vértices del perímetro en el mapa.', 'success', {
+        title: 'Caminata finalizada',
+      });
     } else {
       try {
         const modeToUse = measureMode || 'area';
@@ -110,10 +110,9 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
           }
         );
       } catch (err) {
-        Alert.alert(
-          'Error',
-          'No se pudo iniciar el modo caminar: ' + (err.message || err.toString())
-        );
+        notify('No se pudo iniciar el modo caminar: ' + (err.message || err.toString()), 'error', {
+          title: 'Error',
+        });
         setIsWalkingRecording(false);
         setLiveGpsAccuracy(null);
       }
@@ -123,7 +122,7 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
   const handleExportFormat = useCallback(
     async (format = 'kml') => {
       if (currentMeasurePoints.length === 0) {
-        Alert.alert('Sin puntos', 'Añade puntos en el mapa antes de exportar.');
+        notify('Añade puntos en el mapa antes de exportar.', 'warning', { title: 'Sin puntos' });
         return;
       }
       await exportMeasurementToFormat(
@@ -155,22 +154,27 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
       points: imported.points,
     });
 
-    Alert.alert(
-      'Archivo Importado con Éxito',
-      `Se ha cargado "${imported.name}" con ${imported.points.length} vértices.\n¿Deseas guardarla en tus mediciones?`,
-      [
-        { text: 'Solo ver en mapa', style: 'cancel' },
-        {
-          text: '💾 Guardar Medición',
-          onPress: () => {
-            saveMeasurement(imported, imported.name, imported.notes)
-              .then(() => Alert.alert('Guardada', 'Medición guardada en tu historial.'))
-              .catch(() => {});
-          },
-        },
-      ]
-    );
+    notify(`Se ha cargado "${imported.name}" con ${imported.points.length} vértices.`, 'success', {
+      title: 'Archivo importado',
+    });
+    // La pregunta de guardar se resuelve con un ConfirmDialog de la app,
+    // no con un diálogo nativo.
+    setPendingImportedMeasurement(imported);
   }, [mapViewerRef, onClearSelectedParcel]);
+
+  const confirmSaveImportedMeasurement = useCallback(async () => {
+    const imported = pendingImportedMeasurement;
+    setPendingImportedMeasurement(null);
+    if (!imported) return;
+    try {
+      await saveMeasurement(imported, imported.name, imported.notes);
+      notify('Medición guardada en tu historial.', 'success', { title: 'Guardada' });
+    } catch (e) {
+      notify('No se pudo guardar la medición.', 'error', { title: 'Error' });
+    }
+  }, [pendingImportedMeasurement]);
+
+  const dismissImportedMeasurement = useCallback(() => setPendingImportedMeasurement(null), []);
 
   const handleSaveActiveMeasurement = useCallback(
     async (data) => {
@@ -185,9 +189,9 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
           data.name,
           data.notes
         );
-        Alert.alert('Éxito', 'Medición guardada en tu historial.');
+        notify('Medición guardada en tu historial.', 'success', { title: 'Guardada' });
       } catch (e) {
-        Alert.alert('Error', 'No se pudo guardar la medición.');
+        notify('No se pudo guardar la medición.', 'error', { title: 'Error' });
       }
     },
     [measureMode, currentMeasurePoints, measureStats]
@@ -269,6 +273,9 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
     handleToggleWalkRecording,
     handleExportFormat,
     handleImportGeo,
+    pendingImportedMeasurement,
+    confirmSaveImportedMeasurement,
+    dismissImportedMeasurement,
     handleSaveActiveMeasurement,
     handleLoadSavedMeasurement,
     onMeasureUpdate,

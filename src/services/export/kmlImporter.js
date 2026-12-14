@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { Alert } from 'react-native';
 import { calculateDistanceMeters, calculatePolygonAreaSqm } from '../../utils/coordinates';
+import { notify } from '../../design/notify';
 
 /**
  * Calcula estadísticas métricas consistentes a partir de una lista de puntos [{lat, lng}].
@@ -45,8 +46,11 @@ export const parseKmlString = (kmlText, defaultName = 'KML Importado') => {
     const nameMatch = kmlText.match(/<name[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?<\/name>/i);
     const parsedName = nameMatch && nameMatch[1] ? nameMatch[1].trim() : defaultName;
 
-    const descMatch = kmlText.match(/<description[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i);
-    const parsedNotes = descMatch && descMatch[1] ? descMatch[1].replace(/<[^>]+>/g, ' ').trim() : '';
+    const descMatch = kmlText.match(
+      /<description[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i
+    );
+    const parsedNotes =
+      descMatch && descMatch[1] ? descMatch[1].replace(/<[^>]+>/g, ' ').trim() : '';
 
     const isPolygon = /<Polygon[\s>]/i.test(kmlText);
 
@@ -118,14 +122,14 @@ export const importKmlFile = async () => {
 
     const parsed = parseKmlString(kmlContent, fileName.replace(/\.kml$/i, ''));
     if (!parsed.success) {
-      Alert.alert('Error al importar KML', parsed.error);
+      notify(parsed.error, 'error', { title: 'Error al importar KML' });
       return null;
     }
 
     return parsed;
   } catch (error) {
     console.error('Error importando KML:', error);
-    Alert.alert('Error al importar KML', error.message || error.toString());
+    notify(error.message || error.toString(), 'error', { title: 'Error al importar KML' });
     return null;
   }
 };

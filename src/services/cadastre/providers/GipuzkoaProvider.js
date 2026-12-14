@@ -1,7 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
-import { Alert } from 'react-native';
 import { latLonToUtm, utmToLatLon } from '../../../utils/coordinates';
 import { getGipuzkoaInjectedJs } from '../injectedScripts';
+import { notify } from '../../../design/notify';
 
 /**
  * Proveedor para el Catastro Foral de Gipuzkoa (Guipúzcoa).
@@ -114,7 +114,9 @@ export class GipuzkoaProvider {
       const superficie = info?.areaValue ? `${info.areaValue} m²` : '';
 
       let subparcels = [];
-      let mainAddress = parCode ? `Parcela ${parCode} (${cleanRef})` : `Referencia ${cleanRef} (Gipuzkoa)`;
+      let mainAddress = parCode
+        ? `Parcela ${parCode} (${cleanRef})`
+        : `Referencia ${cleanRef} (Gipuzkoa)`;
       let sCode = '';
       let portalNum = '';
 
@@ -134,7 +136,10 @@ export class GipuzkoaProvider {
           const tooltipUrl = `https://ssl6.gipuzkoa.eus/Catastro/tooltip/rustica.aspx?id=${encodeURIComponent(
             rusticRef
           )}&idioma=esp&aytoId=${encodeURIComponent(munCode)}&herr=1`;
-          const res = await fetch(tooltipUrl, { ...fetchOpts, headers: { 'User-Agent': 'Mozilla/5.0' } });
+          const res = await fetch(tooltipUrl, {
+            ...fetchOpts,
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+          });
           let refMapaUrl = '';
           if (res.ok) {
             const html = await res.text();
@@ -167,9 +172,9 @@ export class GipuzkoaProvider {
               const subSecIdx = htmlM.indexOf('Datos de subParcelas');
               if (subSecIdx !== -1) {
                 const subHtml = htmlM.substring(subSecIdx);
-                const rows = [...subHtml.matchAll(/<tr[^>]*bgcolor="#FFFFFF"[^>]*>([\s\S]*?)<\/tr>/gi)].map(
-                  (m) => m[1]
-                );
+                const rows = [
+                  ...subHtml.matchAll(/<tr[^>]*bgcolor="#FFFFFF"[^>]*>([\s\S]*?)<\/tr>/gi),
+                ].map((m) => m[1]);
                 rows.forEach((r, idx) => {
                   const cols = [...r.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) =>
                     m[1].replace(/<[^>]+>/g, '').trim()
@@ -219,7 +224,10 @@ export class GipuzkoaProvider {
           const tooltipUrl = `https://ssl6.gipuzkoa.eus/Catastro/tooltip/urbana.aspx?id=${encodeURIComponent(
             cleanRef
           )}&idioma=esp&aytoId=${encodeURIComponent(munCode)}&herr=1`;
-          const res = await fetch(tooltipUrl, { ...fetchOpts, headers: { 'User-Agent': 'Mozilla/5.0' } });
+          const res = await fetch(tooltipUrl, {
+            ...fetchOpts,
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+          });
           sCode = '0001';
           portalNum = '001';
           let streetName = '';
@@ -257,9 +265,9 @@ export class GipuzkoaProvider {
 
             if (resM.ok) {
               const htmlM = await resM.text();
-              const fincasMatches = [...htmlM.matchAll(/<tr[^>]*bgcolor="#FFFFFF"[^>]*>([\s\S]*?)<\/tr>/gi)].map(
-                (m) => m[1]
-              );
+              const fincasMatches = [
+                ...htmlM.matchAll(/<tr[^>]*bgcolor="#FFFFFF"[^>]*>([\s\S]*?)<\/tr>/gi),
+              ].map((m) => m[1]);
               if (fincasMatches.length > 0) {
                 const cleanPortal = portalNum.replace(/^0+/, '');
                 if (streetName) {
@@ -269,18 +277,21 @@ export class GipuzkoaProvider {
                 subparcels = fincasMatches.map((rowHtml, idx) => {
                   const fnMatch = rowHtml.match(/EnviarDatosFinca\('([^']+)',\s*'([^']+)'\)/i);
                   const cols = [...rowHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) =>
-                    m[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim()
+                    m[1]
+                      .replace(/<[^>]+>/g, '')
+                      .replace(/&nbsp;/g, ' ')
+                      .trim()
                   );
                   const fincaId = fnMatch
                     ? fnMatch[1]
                     : cols[0]
-                    ? cols[0].split(' ')[0]
-                    : `${cleanRef}-${idx + 1}`;
+                      ? cols[0].split(' ')[0]
+                      : `${cleanRef}-${idx + 1}`;
                   const digito = fnMatch
                     ? fnMatch[2]
                     : cols[0] && cols[0].split(' ')[1]
-                    ? cols[0].split(' ')[1]
-                    : '';
+                      ? cols[0].split(' ')[1]
+                      : '';
                   const esc = cols[1] && cols[1] !== '-' ? `Esc. ${cols[1]}` : '';
                   const planta = cols[2] && cols[2] !== '-' ? `Planta ${cols[2]}` : '';
                   const mano = cols[3] && cols[3] !== '-' ? `Mano ${cols[3]}` : '';
@@ -291,7 +302,9 @@ export class GipuzkoaProvider {
                   const interior = doorParts
                     ? `${doorParts} (${sup} · ${destino})`
                     : `Finca ${fincaId} ${digito} (${sup} · ${destino})`;
-                  const addr = streetName ? `C/ ${streetName} ${cleanPortal}` : `Parcela ${cleanRef}`;
+                  const addr = streetName
+                    ? `C/ ${streetName} ${cleanPortal}`
+                    : `Parcela ${cleanRef}`;
 
                   return {
                     id: `${fincaId}${digito ? `-${digito}` : ''}`,
@@ -473,7 +486,7 @@ export class GipuzkoaProvider {
         showTitle: true,
       });
     } catch (e) {
-      Alert.alert('Error', 'No se pudo abrir la Ficha de Gipuzkoa.');
+      notify('No se pudo abrir la Ficha de Gipuzkoa.', 'error', { title: 'Error' });
     }
   }
 

@@ -40,7 +40,9 @@ describe('CadastreService region detection', () => {
 
   test('detects region from address text hints', () => {
     expect(cadastreService.detectRegionFromCoords(null, null, 'Bilbao, Bizkaia')).toBe('BI');
-    expect(cadastreService.detectRegionFromCoords(null, null, 'Condado de Treviño, Burgos')).toBe('ES');
+    expect(cadastreService.detectRegionFromCoords(null, null, 'Condado de Treviño, Burgos')).toBe(
+      'ES'
+    );
     expect(cadastreService.detectRegionFromCoords(null, null, 'Iruña, Navarra')).toBe('NA');
   });
 });

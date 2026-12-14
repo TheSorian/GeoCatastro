@@ -1,14 +1,27 @@
 import { XMLParser } from 'fast-xml-parser';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert } from 'react-native';
 import { getCachedList, setCachedList } from '../../storage/cadastreCache';
+import { notify } from '../../../design/notify';
+
+/**
+ * Normaliza el coeficiente de participación que devuelve el Catastro (cpt)
+ * a un porcentaje legible. Suele venir como entero de 4 dígitos (p. ej. 3333).
+ */
+function formatCoeficiente(raw) {
+  const value = Number(String(raw).replace(',', '.').trim());
+  if (!Number.isFinite(value) || value <= 0) return '';
+  const pct = value > 100 ? value / 100 : value;
+  return `${pct.toFixed(2).replace('.', ',')} %`;
+}
 
 export class StateProvider {
   /**
    * Obtiene los detalles completos de la parcela/inmuebles (Consulta_DNPRC).
    */
   async fetchFullParcelDetails(refCat, lat, lon, _userDni = '', signal) {
-    const clean14 = String(refCat || '').trim().substring(0, 14);
+    const clean14 = String(refCat || '')
+      .trim()
+      .substring(0, 14);
     const urlDNPRC = `https://ovc.catastro.meh.es/ovcservweb/OVCSWLocalizacionRC/OVCCallejero.asmx/Consulta_DNPRC?Provincia=&Municipio=&RC=${clean14}`;
     const response = await fetch(urlDNPRC, signal ? { signal } : undefined);
     const xmlData = await response.text();
@@ -25,6 +38,9 @@ export class StateProvider {
     let superficie = '';
     let uso = '';
     let isRustic = false;
+    let antiguedad = '';
+    let coeficiente = '';
+    const unidadesConstructivas = [];
 
     // 1. Caso Edificio con varios inmuebles / división horizontal (<lrcdnp>)
     if (dnp?.lrcdnp?.rcdnp) {
@@ -44,6 +60,8 @@ export class StateProvider {
           munCode = itemMun;
           if (debiObj?.sfc) superficie = `${debiObj.sfc} m²`;
           if (debiObj?.luso) uso = String(debiObj.luso).trim();
+          if (debiObj?.ant) antiguedad = String(debiObj.ant).trim();
+          if (debiObj?.cpt) coeficiente = formatCoeficiente(debiObj.cpt);
           if (item?.cn === 'RU' || dtObj?.locs?.lors) isRustic = true;
         }
 
@@ -59,7 +77,8 @@ export class StateProvider {
           ? `${dirObj.tv || ''} ${dirObj.nv || ''} ${dirObj.pnp || ''}`.trim()
           : '';
         if (!street && rurObj?.npa) {
-          street = `${rurObj.npa} (Pol. ${rurObj.cpp?.cpo || ''} · Parc. ${rurObj.cpp?.cpa || ''})`.trim();
+          street =
+            `${rurObj.npa} (Pol. ${rurObj.cpp?.cpo || ''} · Parc. ${rurObj.cpp?.cpa || ''})`.trim();
         }
 
         const muni = dtObj?.nm || '';
@@ -76,7 +95,8 @@ export class StateProvider {
         const streetPrefix = street ? `[${street}] ` : '';
         const extra = [itemSup, itemUso ? `(${itemUso})` : ''].filter(Boolean).join(' ');
         const interiorDesc =
-          streetPrefix + [lointStr || 'Inmueble / Parcela Principal', extra].filter(Boolean).join(' · ');
+          streetPrefix +
+          [lointStr || 'Inmueble / Parcela Principal', extra].filter(Boolean).join(' · ');
 
         if (index === 0) {
           mainAddress = [street, muni ? `${muni}${prov ? ` (${prov})` : ''}` : '', cp]
@@ -93,6 +113,8 @@ export class StateProvider {
           interior: interiorDesc,
           superficie: itemSup,
           uso: itemUso,
+          antiguedad: debiObj?.ant ? String(debiObj.ant).trim() : '',
+          coeficiente: debiObj?.cpt ? formatCoeficiente(debiObj.cpt) : '',
           isRustic: item?.cn === 'RU' || isRustic,
           muni,
           prov,
@@ -114,10 +136,36 @@ export class StateProvider {
       isRustic = bi?.idbi?.cn === 'RU';
       if (debiObj?.sfc) superficie = `${debiObj.sfc} m²`;
       if (debiObj?.luso) uso = String(debiObj.luso).trim();
+      if (debiObj?.ant) antiguedad = String(debiObj.ant).trim();
+      if (debiObj?.cpt) coeficiente = formatCoeficiente(debiObj.cpt);
 
       const full20RC = rcObj
         ? `${rcObj.pc1}${rcObj.pc2}${rcObj.car}${rcObj.cc1}${rcObj.cc2}`
         : refCat;
+
+      // Unidades constructivas (solo urbanas; en rústica de un inmueble no suele venir)
+      const lconsRaw = bi?.lcons;
+      const lconsList = Array.isArray(lconsRaw) ? lconsRaw : lconsRaw ? [lconsRaw] : [];
+      lconsList.forEach((u, uIdx) => {
+        const stl = u?.dfcons?.stl;
+        const lcd = u?.lcd;
+        if (!stl && !lcd) return;
+        const loint = u?.dt?.lourb?.loint || {};
+        const door = [
+          loint.es ? `Esc. ${loint.es}` : '',
+          loint.pt ? `Pl. ${loint.pt}` : '',
+          loint.pu ? `Puerta ${loint.pu}` : '',
+        ]
+          .filter(Boolean)
+          .join(', ');
+        unidadesConstructivas.push({
+          id: `${full20RC}_uc${uIdx + 1}`,
+          uso: lcd ? String(lcd).trim() : '',
+          superficie: stl ? `${stl} m²` : '',
+          planta: door,
+        });
+      });
+
       const dirObj = dtObj?.locs?.lous?.lourb?.dir;
       const street = dirObj
         ? `${dirObj.tv || ''} ${dirObj.nv || ''} ${dirObj.pnp || ''}`.trim()
@@ -141,6 +189,8 @@ export class StateProvider {
             .join(' · '),
         superficie,
         uso,
+        antiguedad,
+        coeficiente,
         isRustic,
         muni,
         prov,
@@ -162,6 +212,9 @@ export class StateProvider {
         superficie,
         uso,
         isRustic,
+        antiguedad,
+        coeficiente,
+        unidadesConstructivas,
         noExactBuilding: false,
       },
       subparcels: parsedSubparcels,
@@ -207,7 +260,9 @@ export class StateProvider {
   }
 
   async getCoordsFromRC(rc) {
-    const clean14 = String(rc || '').trim().substring(0, 14);
+    const clean14 = String(rc || '')
+      .trim()
+      .substring(0, 14);
     const url = `https://ovc.catastro.meh.es/ovcservweb/OVCSWLocalizacionRC/OVCCoordenadas.asmx/Consulta_CPMRC?Provincia=&Municipio=&SRS=EPSG:4326&RC=${clean14}`;
     const response = await fetch(url);
     const xmlData = await response.text();
@@ -231,7 +286,16 @@ export class StateProvider {
     return { found: false };
   }
 
-  async openOfficialFicha(refCat, delCode, munCode, _parCode, _subareaCode, _polCode, _userDni, isRustic = false) {
+  async openOfficialFicha(
+    refCat,
+    delCode,
+    munCode,
+    _parCode,
+    _subareaCode,
+    _polCode,
+    _userDni,
+    isRustic = false
+  ) {
     try {
       const cleanRef = String(refCat || '').trim();
       let url = '';
@@ -251,13 +315,15 @@ export class StateProvider {
         showTitle: true,
       });
     } catch (err) {
-      Alert.alert('Error', 'No se pudo abrir la Ficha del Catastro.');
+      notify('No se pudo abrir la Ficha del Catastro.', 'error', { title: 'Error' });
     }
   }
 
   async fetchParcelGeometry(refCat, lat, lon) {
     try {
-      let clean14 = String(refCat || '').trim().substring(0, 14);
+      let clean14 = String(refCat || '')
+        .trim()
+        .substring(0, 14);
       if (!clean14 && lat && lon) {
         const res = await this.fetchParcelByCoords(lat, lon);
         if (res && res.found && res.ref) {
@@ -319,7 +385,9 @@ export class StateProvider {
 
   async getMunicipios(provincia) {
     try {
-      const provClean = String(provincia || '').trim().toUpperCase();
+      const provClean = String(provincia || '')
+        .trim()
+        .toUpperCase();
       if (!provClean) return [];
 
       const cacheKey = `municipios_ES_${provClean}`;

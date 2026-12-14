@@ -1,4 +1,5 @@
 import { Linking, Platform, Alert } from 'react-native';
+import { notify } from '../design/notify';
 
 /**
  * Abre la app de navegación GPS del sistema (Google Maps, Waze, Apple Maps)
@@ -6,7 +7,9 @@ import { Linking, Platform, Alert } from 'react-native';
  */
 export const openGpsNavigation = async (lat, lon, label = 'Finca') => {
   if (!lat || !lon) {
-    Alert.alert('Ubicación no disponible', 'No se disponen de coordenadas válidas para esta parcela.');
+    notify('No se disponen de coordenadas válidas para esta parcela.', 'warning', {
+      title: 'Ubicación no disponible',
+    });
     return;
   }
 
@@ -36,7 +39,7 @@ export const openGpsNavigation = async (lat, lon, label = 'Finca') => {
     try {
       await Linking.openURL(googleMapsWebUrl);
     } catch (e) {
-      Alert.alert('Error', 'No se pudo abrir la aplicación de mapas.');
+      notify('No se pudo abrir la aplicación de mapas.', 'error', { title: 'Error' });
     }
   }
 };

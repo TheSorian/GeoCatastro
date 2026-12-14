@@ -47,27 +47,32 @@ export function latLonToUtm(lat, lon, forcedZone = null) {
   const C = WGS84_E_PRIME2 * cosLat * cosLat;
   const A = cosLat * (lonRad - lon0Rad);
 
-  const M = WGS84_A * (
-    (1 - WGS84_E2 / 4 - (3 * WGS84_E2 * WGS84_E2) / 64 - (5 * Math.pow(WGS84_E2, 3)) / 256) * latRad
-    - ((3 * WGS84_E2) / 8 + (3 * WGS84_E2 * WGS84_E2) / 32 + (45 * Math.pow(WGS84_E2, 3)) / 1024) * Math.sin(2 * latRad)
-    + ((15 * WGS84_E2 * WGS84_E2) / 256 + (45 * Math.pow(WGS84_E2, 3)) / 1024) * Math.sin(4 * latRad)
-    - ((35 * Math.pow(WGS84_E2, 3)) / 3072) * Math.sin(6 * latRad)
-  );
+  const M =
+    WGS84_A *
+    ((1 - WGS84_E2 / 4 - (3 * WGS84_E2 * WGS84_E2) / 64 - (5 * Math.pow(WGS84_E2, 3)) / 256) *
+      latRad -
+      ((3 * WGS84_E2) / 8 + (3 * WGS84_E2 * WGS84_E2) / 32 + (45 * Math.pow(WGS84_E2, 3)) / 1024) *
+        Math.sin(2 * latRad) +
+      ((15 * WGS84_E2 * WGS84_E2) / 256 + (45 * Math.pow(WGS84_E2, 3)) / 1024) *
+        Math.sin(4 * latRad) -
+      ((35 * Math.pow(WGS84_E2, 3)) / 3072) * Math.sin(6 * latRad));
 
-  const rawX = 500000 + UTM_K0 * N * (
-    A
-    + ((1 - T + C) * Math.pow(A, 3)) / 6
-    + ((5 - 18 * T + T * T + 72 * C - 58 * WGS84_E_PRIME2) * Math.pow(A, 5)) / 120
-  );
+  const rawX =
+    500000 +
+    UTM_K0 *
+      N *
+      (A +
+        ((1 - T + C) * Math.pow(A, 3)) / 6 +
+        ((5 - 18 * T + T * T + 72 * C - 58 * WGS84_E_PRIME2) * Math.pow(A, 5)) / 120);
 
-  const rawY = UTM_K0 * (
-    M
-    + N * tanLat * (
-      (A * A) / 2
-      + ((5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4)) / 24
-      + ((61 - 58 * T + T * T + 600 * C - 330 * WGS84_E_PRIME2) * Math.pow(A, 6)) / 720
-    )
-  );
+  const rawY =
+    UTM_K0 *
+    (M +
+      N *
+        tanLat *
+        ((A * A) / 2 +
+          ((5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4)) / 24 +
+          ((61 - 58 * T + T * T + 600 * C - 330 * WGS84_E_PRIME2) * Math.pow(A, 6)) / 720));
 
   return {
     x: Math.round(rawX),
@@ -95,7 +100,10 @@ export function utmToLatLon(x, y, zone = 30) {
   const yRel = numY;
 
   const M = yRel / UTM_K0;
-  const mu = M / (WGS84_A * (1 - WGS84_E2 / 4 - (3 * WGS84_E2 * WGS84_E2) / 64 - (5 * Math.pow(WGS84_E2, 3)) / 256));
+  const mu =
+    M /
+    (WGS84_A *
+      (1 - WGS84_E2 / 4 - (3 * WGS84_E2 * WGS84_E2) / 64 - (5 * Math.pow(WGS84_E2, 3)) / 256));
 
   const e1 = (1 - Math.sqrt(1 - WGS84_E2)) / (1 + Math.sqrt(1 - WGS84_E2));
   const J1 = (3 * e1) / 2 - (27 * Math.pow(e1, 3)) / 32;
@@ -103,7 +111,12 @@ export function utmToLatLon(x, y, zone = 30) {
   const J3 = (151 * Math.pow(e1, 3)) / 96;
   const J4 = (1097 * Math.pow(e1, 4)) / 512;
 
-  const fp = mu + J1 * Math.sin(2 * mu) + J2 * Math.sin(4 * mu) + J3 * Math.sin(6 * mu) + J4 * Math.sin(8 * mu);
+  const fp =
+    mu +
+    J1 * Math.sin(2 * mu) +
+    J2 * Math.sin(4 * mu) +
+    J3 * Math.sin(6 * mu) +
+    J4 * Math.sin(8 * mu);
 
   const cosFp = Math.cos(fp);
   const sinFp = Math.sin(fp);
@@ -116,17 +129,28 @@ export function utmToLatLon(x, y, zone = 30) {
 
   const D = xRel / (N1 * UTM_K0);
 
-  const latRad = fp - ((N1 * tanFp) / R1) * (
-    Math.pow(D, 2) / 2
-    - ((5 + 3 * T1 + 10 * C1 - 4 * Math.pow(C1, 2) - 9 * WGS84_E_PRIME2) * Math.pow(D, 4)) / 24
-    + ((61 + 90 * T1 + 298 * C1 + 45 * Math.pow(T1, 2) - 252 * WGS84_E_PRIME2 - 3 * Math.pow(C1, 2)) * Math.pow(D, 6)) / 720
-  );
+  const latRad =
+    fp -
+    ((N1 * tanFp) / R1) *
+      (Math.pow(D, 2) / 2 -
+        ((5 + 3 * T1 + 10 * C1 - 4 * Math.pow(C1, 2) - 9 * WGS84_E_PRIME2) * Math.pow(D, 4)) / 24 +
+        ((61 +
+          90 * T1 +
+          298 * C1 +
+          45 * Math.pow(T1, 2) -
+          252 * WGS84_E_PRIME2 -
+          3 * Math.pow(C1, 2)) *
+          Math.pow(D, 6)) /
+          720);
 
-  const lonRad = (centralMeridianDeg * Math.PI) / 180 + (
-    D
-    - ((1 + 2 * T1 + C1) * Math.pow(D, 3)) / 6
-    + ((5 - 2 * C1 + 28 * T1 - 3 * Math.pow(C1, 2) + 8 * WGS84_E_PRIME2 + 24 * Math.pow(T1, 2)) * Math.pow(D, 5)) / 120
-  ) / cosFp;
+  const lonRad =
+    (centralMeridianDeg * Math.PI) / 180 +
+    (D -
+      ((1 + 2 * T1 + C1) * Math.pow(D, 3)) / 6 +
+      ((5 - 2 * C1 + 28 * T1 - 3 * Math.pow(C1, 2) + 8 * WGS84_E_PRIME2 + 24 * Math.pow(T1, 2)) *
+        Math.pow(D, 5)) /
+        120) /
+      cosFp;
 
   return {
     lat: latRad * (180 / Math.PI),
@@ -171,7 +195,7 @@ export function normalizePoint(pt) {
     return !isNaN(lat) && !isNaN(lng) ? { lat, lng } : null;
   }
   const lat = Number(pt.lat !== undefined ? pt.lat : pt.latitude);
-  const lng = Number(pt.lng !== undefined ? pt.lng : (pt.lon !== undefined ? pt.lon : pt.longitude));
+  const lng = Number(pt.lng !== undefined ? pt.lng : pt.lon !== undefined ? pt.lon : pt.longitude);
   return !isNaN(lat) && !isNaN(lng) ? { lat, lng } : null;
 }
 

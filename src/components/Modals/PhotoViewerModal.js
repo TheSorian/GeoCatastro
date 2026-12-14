@@ -24,7 +24,7 @@ const PhotoViewerModal = ({ visible, photoUri, photoTitle, onClose }) => {
             {photoTitle || 'Foto de la Finca'}
           </Text>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-            <Text style={styles.closeBtnText}>✕ Cerrar</Text>
+            <Text style={styles.closeBtnText}>Cerrar</Text>
           </TouchableOpacity>
         </View>
 

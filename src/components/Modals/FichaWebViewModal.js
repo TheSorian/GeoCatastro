@@ -61,18 +61,18 @@ const FichaWebViewModal = ({
           <View style={styles.headerButtonsRow}>
             {canShare && (
               <TouchableOpacity onPress={onSharePdf} style={styles.btnShare}>
-                <Text style={[styles.btnShareText, { color: accentColor }]}>📤 PDF</Text>
+                <Text style={[styles.btnShareText, { color: accentColor }]}>PDF</Text>
               </TouchableOpacity>
             )}
 
             {mode === 'pdf' && !!portalUrl && (
               <TouchableOpacity onPress={onSwitchToPortal} style={styles.btnPortal}>
-                <Text style={styles.btnPortalText}>🌐 Portal</Text>
+                <Text style={styles.btnPortalText}>Portal</Text>
               </TouchableOpacity>
             )}
 
             <TouchableOpacity onPress={onClose} style={styles.btnClose}>
-              <Text style={styles.btnCloseText}>✕</Text>
+              <Text style={styles.btnCloseText}>×</Text>
             </TouchableOpacity>
           </View>
         </View>

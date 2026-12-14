@@ -30,7 +30,11 @@ class HeadingTracker {
     });
     if (loc?.coords) {
       this.currentPosition = loc.coords;
-      if (loc.coords.heading !== undefined && loc.coords.heading !== null && loc.coords.heading >= 0) {
+      if (
+        loc.coords.heading !== undefined &&
+        loc.coords.heading !== null &&
+        loc.coords.heading >= 0
+      ) {
         this.currentHeading = loc.coords.heading;
       }
     }
@@ -71,7 +75,11 @@ class HeadingTracker {
         (loc) => {
           if (!this.isTracking || !loc?.coords) return;
           this.currentPosition = loc.coords;
-          if (loc.coords.heading !== undefined && loc.coords.heading !== null && loc.coords.heading >= 0) {
+          if (
+            loc.coords.heading !== undefined &&
+            loc.coords.heading !== null &&
+            loc.coords.heading >= 0
+          ) {
             this.currentHeading = loc.coords.heading;
           }
           this._notify();
@@ -80,7 +88,8 @@ class HeadingTracker {
 
       this.headingSubscription = await Location.watchHeadingAsync((headingData) => {
         if (!this.isTracking || !headingData) return;
-        const headingVal = headingData.trueHeading >= 0 ? headingData.trueHeading : headingData.magHeading;
+        const headingVal =
+          headingData.trueHeading >= 0 ? headingData.trueHeading : headingData.magHeading;
         if (headingVal !== undefined && headingVal !== null && !isNaN(headingVal)) {
           this.currentHeading = headingVal;
           this._notify();

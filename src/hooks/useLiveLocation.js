@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { notify } from '../design/notify';
 import { headingTracker } from '../services/location/headingTracker';
 import { cadastreService } from '../services/cadastre/CadastreService';
 
@@ -63,7 +63,9 @@ export function useLiveLocation({
     try {
       const hasPermission = await headingTracker.requestPermissions();
       if (!hasPermission) {
-        Alert.alert('Permiso requerido', 'Se necesita permiso de ubicación para centrar el mapa.');
+        notify('Se necesita permiso de ubicación para centrar el mapa.', 'warning', {
+          title: 'Permiso requerido',
+        });
         return;
       }
       const coords = await headingTracker.getCurrentPosition();
@@ -88,7 +90,7 @@ export function useLiveLocation({
         });
       }
     } catch (e) {
-      Alert.alert('Error', 'No se pudo obtener tu ubicación actual.');
+      notify('No se pudo obtener tu ubicación actual.', 'error', { title: 'Error' });
     }
   }, [mapViewerRef, selectedRegion, changeRegion, isLiveTracking]);
 
@@ -111,9 +113,12 @@ export function useLiveLocation({
       try {
         const hasPermission = await headingTracker.requestPermissions();
         if (!hasPermission) {
-          Alert.alert(
-            'Permiso requerido',
-            'Se necesita permiso de ubicación para mostrar tu posición y orientación.'
+          notify(
+            'Se necesita permiso de ubicación para mostrar tu posición y orientación.',
+            'warning',
+            {
+              title: 'Permiso requerido',
+            }
           );
           return;
         }
@@ -138,7 +143,7 @@ export function useLiveLocation({
           });
         }
       } catch (e) {
-        Alert.alert('Error', 'No se pudo iniciar el seguimiento de ubicación.');
+        notify('No se pudo iniciar el seguimiento de ubicación.', 'error', { title: 'Error' });
         setIsLiveTracking(false);
       }
     }

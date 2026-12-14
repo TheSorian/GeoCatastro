@@ -1,8 +1,8 @@
 import * as WebBrowser from 'expo-web-browser';
 import { File, Paths } from 'expo-file-system';
-import { Alert } from 'react-native';
 import { arrayBufferToBase64 } from '../../../utils/base64';
 import { getAlavaHighlightInjectedJs } from '../injectedScripts';
+import { notify } from '../../../design/notify';
 
 /**
  * Extrae municipio, polígono, parcela y edificio de cualquier referencia de Álava.
@@ -214,7 +214,9 @@ export class AlavaProvider {
         const urlSubp = `https://catastroalava.tracasa.es/ref_catastral/subparcelas.aspx?C=${cMun}&PO=${cPol}&PA=${cPar}&lang=es`;
         const resSubp = await fetch(urlSubp, signal ? { signal } : undefined);
         const htmlSubp = await resSubp.text();
-        const mSubpMatch = htmlSubp.match(/<input[^>]*name=["']?M["']?[^>]*value=["']([^"']+)["']/i);
+        const mSubpMatch = htmlSubp.match(
+          /<input[^>]*name=["']?M["']?[^>]*value=["']([^"']+)["']/i
+        );
         if (mSubpMatch && mSubpMatch[1]) {
           resolvedMunName = mSubpMatch[1].trim();
         }
@@ -248,7 +250,9 @@ export class AlavaProvider {
           const resU = await fetch(urlUnidades, signal ? { signal } : undefined);
           const htmlU = await resU.text();
 
-          const mInputMatch = htmlU.match(/<input[^>]*name=["']?M["']?[^>]*value=["']([^"']+)["']/i);
+          const mInputMatch = htmlU.match(
+            /<input[^>]*name=["']?M["']?[^>]*value=["']([^"']+)["']/i
+          );
           if (mInputMatch && mInputMatch[1]) {
             resolvedMunName = mInputMatch[1].trim();
           }
@@ -443,8 +447,8 @@ export class AlavaProvider {
     const title = uuId
       ? `Cédula · Unidad ${uuId}`
       : item?.interior
-      ? `Cédula · ${item.interior.slice(0, 28)}`
-      : 'Cédula Catastral · Álava';
+        ? `Cédula · ${item.interior.slice(0, 28)}`
+        : 'Cédula Catastral · Álava';
 
     return {
       mode: 'pdf_or_web',
@@ -505,9 +509,11 @@ export class AlavaProvider {
         return;
       }
 
-      await WebBrowser.openBrowserAsync('https://catastroalava.tracasa.es/ref_catastral/edificios.aspx');
+      await WebBrowser.openBrowserAsync(
+        'https://catastroalava.tracasa.es/ref_catastral/edificios.aspx'
+      );
     } catch (e) {
-      Alert.alert('Error', 'No se pudo abrir la ficha oficial de Álava.');
+      notify('No se pudo abrir la ficha oficial de Álava.', 'error', { title: 'Error' });
     }
   }
 

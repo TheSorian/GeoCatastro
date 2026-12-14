@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard } from 'react-native';
+import { Keyboard } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { addVisitedParcel } from '../services/storage/visitedParcelsStorage';
+import { notify } from '../design/notify';
 import { cadastreService } from '../services/cadastre/CadastreService';
 import { getFavorites, saveFavorite } from '../services/storage/favoritesStorage';
 
 const RECENT_SEARCHES_STORAGE_KEY = '@catastro_recent_searches_v1';
 
-export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = null, onResetSheet }) {
+export function useCadastreSearch({
+  mapViewerRef,
+  savedDni = '',
+  savedDniRef = null,
+  onResetSheet,
+}) {
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [recentSearches, setRecentSearches] = useState([]);
@@ -18,7 +25,6 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
   const [subparcels, setSubparcels] = useState([]);
   const [selectedSubparcel, setSelectedSubparcel] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState('ES');
-  const [subparcelFilter, setSubparcelFilter] = useState('');
 
   const [favoritesList, setFavoritesList] = useState([]);
   const [showFavoritesOnMap, setShowFavoritesOnMap] = useState(true);
@@ -136,7 +142,6 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
       setLoading(true);
       setSubparcels([]);
       setSelectedSubparcel(null);
-      setSubparcelFilter('');
       onResetSheet?.();
 
       const detectedRegion =
@@ -160,10 +165,13 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
         if (signal.aborted) return;
 
         setSubparcels(data.subparcels || []);
-        setParcelDetails({
+        const detailsWithRegion = {
           ...data.parcelDetails,
           region: targetRegion,
-        });
+        };
+        setParcelDetails(detailsWithRegion);
+        // Historial de parcelas abiertas (solo local, best-effort)
+        addVisitedParcel(detailsWithRegion).catch(() => {});
 
         cadastreService
           .fetchParcelGeometry(refCat, lat, lon, targetRegion)
@@ -262,7 +270,7 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
         }
       } catch (err) {
         if (err?.name === 'AbortError') return;
-        Alert.alert('Error', 'No se pudo conectar con el Catastro.');
+        notify('No se pudo conectar con el Catastro.', 'error', { title: 'Error' });
       } finally {
         if (!signal.aborted) {
           setLoading(false);
@@ -287,7 +295,7 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
       setSuggestions([
         {
           place_id: 'rc_direct',
-          display_name: `🔎 Buscar Referencia Catastral: ${cleanText}`,
+          display_name: `Buscar referencia catastral: ${cleanText}`,
           isRC: true,
           rc: cleanText,
         },
@@ -380,13 +388,12 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
             });
             await fetchFullParcelDetails(item.rc, result.lat, result.lon, selectedRegion);
           } else {
-            Alert.alert(
-              'No encontrada',
-              'No se encontraron coordenadas para esa Referencia Catastral.'
-            );
+            notify('No se encontraron coordenadas para esa Referencia Catastral.', 'warning', {
+              title: 'No encontrada',
+            });
           }
         } catch (err) {
-          Alert.alert('Error', 'Fallo al consultar el Catastro.');
+          notify('Fallo al consultar el Catastro.', 'error', { title: 'Error' });
         } finally {
           setLoading(false);
         }
@@ -411,7 +418,14 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
 
       await fetchParcelByCoords(lat, lon, item.region);
     },
-    [selectedRegion, saveRecentSearch, mapViewerRef, fetchFullParcelDetails, changeRegion, fetchParcelByCoords]
+    [
+      selectedRegion,
+      saveRecentSearch,
+      mapViewerRef,
+      fetchFullParcelDetails,
+      changeRegion,
+      fetchParcelByCoords,
+    ]
   );
 
   const executeSearch = useCallback(() => {
@@ -440,7 +454,14 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
     } else {
       handleSearchTextChange(query);
     }
-  }, [query, saveRecentSearch, onSelectSuggestion, fetchParcelByCoords, suggestions, handleSearchTextChange]);
+  }, [
+    query,
+    saveRecentSearch,
+    onSelectSuggestion,
+    fetchParcelByCoords,
+    suggestions,
+    handleSearchTextChange,
+  ]);
 
   const clearInputText = useCallback(() => {
     setQuery('');
@@ -463,12 +484,7 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
           lon: item.lon,
           ref: targetRef,
         });
-        await fetchFullParcelDetails(
-          targetRef,
-          item.lat,
-          item.lon,
-          item.region || selectedRegion
-        );
+        await fetchFullParcelDetails(targetRef, item.lat, item.lon, item.region || selectedRegion);
       } else {
         await onSelectSuggestion({ isRC: true, rc: targetRef });
       }
@@ -498,9 +514,11 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
       try {
         await saveFavorite(parcel, customName, notes, photos);
         await refreshFavorites();
-        Alert.alert('Favorito Guardado', `"${customName}" se ha guardado en tus favoritos.`);
+        notify(`"${customName}" se ha guardado en tus favoritos.`, 'success', {
+          title: 'Favorito guardado',
+        });
       } catch (e) {
-        Alert.alert('Error', 'No se pudo guardar el favorito.');
+        notify('No se pudo guardar el favorito.', 'error', { title: 'Error' });
       }
     },
     [refreshFavorites]
@@ -530,8 +548,6 @@ export function useCadastreSearch({ mapViewerRef, savedDni = '', savedDniRef = n
     setSelectedSubparcel,
     selectedRegion,
     changeRegion,
-    subparcelFilter,
-    setSubparcelFilter,
     favoritesList,
     showFavoritesOnMap,
     setShowFavoritesOnMap,

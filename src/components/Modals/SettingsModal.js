@@ -1,23 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import {
-  StyleSheet,
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  ScrollView,
-  TextInput,
-  Switch,
-  Alert,
-} from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { StyleSheet, View, Text, ScrollView, TextInput, Switch } from 'react-native';
 import { useAppTheme } from '../../utils/theme';
-import { checkAppUpdate } from '../../utils/versionChecker';
+import { checkUpdatesWithToast, openUpdateDownload } from '../../utils/versionChecker';
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  Icon,
+  ListRow,
+  ModalSheet,
+  SectionHeader,
+  SegmentedControl,
+} from '../../design';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../../design/tokens';
+
+/**
+ * Ajustes. Antes era una tarjeta centrada con emojis; ahora es una hoja
+ * inferior con secciones, control segmentado de tema y estados claros.
+ */
 
 const THEME_OPTIONS = [
-  { key: 'system', label: '📱 Sistema' },
-  { key: 'light', label: '☀️ Claro' },
-  { key: 'dark', label: '🌙 Oscuro' },
-  { key: 'contrast', label: '🔆 Alto Contraste' },
+  { value: 'system', label: 'Sistema' },
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Oscuro' },
+  { value: 'contrast', label: 'Contraste' },
 ];
 
 const SettingsModal = ({
@@ -29,331 +35,243 @@ const SettingsModal = ({
   showFavoritesOnMap,
   onToggleFavoritesOnMap,
   appVersion,
+  onOpenGeofenceModal,
 }) => {
   const { themeMode, setThemeMode, colors } = useAppTheme();
   const [dniDraft, setDniDraft] = useState(savedDni || '');
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    if (visible) {
-      setDniDraft(savedDni || '');
-    }
+    if (visible) setDniDraft(savedDni || '');
   }, [visible, savedDni]);
 
-  const handleSaveDniClick = () => {
-    const clean = String(dniDraft || '').trim().toUpperCase();
-    if (!clean) {
-      Alert.alert('Campo vacío', 'Introduce un NIF/DNI o pulsa Borrar.');
-      return;
-    }
-    onSaveDni(clean);
-    Alert.alert('DNI Guardado', 'El NIF/DNI se ha guardado de forma cifrada en el dispositivo.');
-  };
+  const saveDni = useCallback(() => {
+    const clean = String(dniDraft || '')
+      .trim()
+      .toUpperCase();
+    if (!clean) return;
+    onSaveDni?.(clean);
+  }, [dniDraft, onSaveDni]);
 
-  const handleClearDniClick = () => {
-    Alert.alert('Borrar NIF/DNI', '¿Deseas eliminar el NIF/DNI guardado de este dispositivo?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Borrar',
-        style: 'destructive',
-        onPress: () => {
-          setDniDraft('');
-          onClearDni();
-        },
-      },
-    ]);
-  };
+  const [updateAvailable, setUpdateAvailable] = useState(null);
+
+  const checkUpdates = useCallback(async () => {
+    setChecking(true);
+    try {
+      const result = await checkUpdatesWithToast(appVersion);
+      if (result.status === 'update') setUpdateAvailable(result);
+    } finally {
+      setChecking(false);
+    }
+  }, [appVersion]);
 
   return (
-    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.backdrop, { backgroundColor: colors.backdrop }]}>
-        <View style={[styles.card, { backgroundColor: colors.surface }]}>
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.text }]}>⚙️ Ajustes</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={[styles.closeBtnText, { color: colors.textMuted }]}>✕</Text>
-            </TouchableOpacity>
+    <>
+      <ModalSheet
+        visible={visible}
+        onClose={onClose}
+        title="Ajustes"
+        subtitle={`GeoCatastro ${appVersion || ''}`}
+        icon="settings"
+        heightRatio={0.88}
+        footer={<Button title="Cerrar" onPress={onClose} fullWidth />}
+        testID="settings-modal"
+      >
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <SectionHeader title="APARIENCIA" style={styles.section} />
+          <SegmentedControl
+            options={THEME_OPTIONS}
+            value={themeMode}
+            onChange={setThemeMode}
+            style={styles.segmented}
+          />
+          <Text style={[TYPOGRAPHY.caption, styles.hint, { color: colors.textMuted }]}>
+            El tema afecta a la interfaz. El mapa mantiene siempre la cartografía oficial, que no
+            tiene versión oscura.
+          </Text>
+
+          <SectionHeader title="MAPA" style={styles.section} />
+          <View
+            style={[styles.box, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+          >
+            <View style={styles.row}>
+              <Icon name="favorite" size={20} color={colors.warning} />
+              <View style={styles.rowText}>
+                <Text style={[TYPOGRAPHY.bodyStrong, { color: colors.text }]}>
+                  Mostrar favoritos en el mapa
+                </Text>
+                <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>
+                  Coloca marcadores dorados en tus fincas guardadas
+                </Text>
+              </View>
+              <Switch
+                value={showFavoritesOnMap}
+                onValueChange={onToggleFavoritesOnMap}
+                trackColor={{ false: colors.borderStrong, true: colors.warningBorder }}
+                thumbColor={showFavoritesOnMap ? colors.warning : colors.surface}
+              />
+            </View>
           </View>
 
-          <ScrollView style={{ maxHeight: 460 }} keyboardShouldPersistTaps="handled">
-            {/* Tema */}
-            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>APARIENCIA</Text>
-            <View style={styles.themeGrid}>
-              {THEME_OPTIONS.map((opt) => {
-                const active = themeMode === opt.key;
-                return (
-                  <TouchableOpacity
-                    key={opt.key}
-                    style={[
-                      styles.themePill,
-                      { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                      active && { borderColor: colors.primary, backgroundColor: colors.primaryBg },
-                    ]}
-                    onPress={() => setThemeMode(opt.key)}
-                  >
-                    <Text
-                      style={[
-                        styles.themePillText,
-                        { color: colors.textSecondary },
-                        active && { color: colors.primary, fontWeight: 'bold' },
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Pines de favoritos */}
-            <Text style={[styles.sectionLabel, { color: colors.textMuted, marginTop: 16 }]}>
-              MAPA
-            </Text>
-            <View
-              style={[
-                styles.box,
-                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.rowBetween}>
-                <View style={{ flex: 1, marginRight: 8 }}>
-                  <Text style={[styles.boxTitle, { color: colors.text }]}>
-                    ⭐ Mostrar favoritos en el mapa
-                  </Text>
-                  <Text style={[styles.boxSub, { color: colors.textMuted }]}>
-                    Coloca marcadores dorados en tus fincas guardadas
-                  </Text>
-                </View>
-                <Switch
-                  value={showFavoritesOnMap}
-                  onValueChange={onToggleFavoritesOnMap}
-                  trackColor={{ false: colors.borderStrong, true: colors.warningBorder }}
-                  thumbColor={showFavoritesOnMap ? colors.warning : '#f4f4f4'}
-                />
-              </View>
-            </View>
-
-            {/* DNI Bizkaia en SecureStore */}
-            <Text style={[styles.sectionLabel, { color: colors.textMuted, marginTop: 16 }]}>
-              NIF / DNI PARA SEDE BIZKAIA (CIFRADO)
-            </Text>
-            <View
-              style={[
-                styles.box,
-                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.boxSub, { color: colors.textSecondary, marginBottom: 8 }]}>
-                {savedDni
-                  ? `NIF/DNI guardado actualmente: ${savedDni}`
-                  : 'No hay ningún NIF/DNI guardado.'}
-              </Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: colors.inputBg,
-                    borderColor: colors.borderStrong,
-                    color: colors.text,
-                  },
-                ]}
-                placeholder="Ej: 12345678Z"
-                placeholderTextColor={colors.textMuted}
-                value={dniDraft}
-                onChangeText={setDniDraft}
-                autoCapitalize="characters"
-                maxLength={9}
+          {!!onOpenGeofenceModal && (
+            <>
+              <SectionHeader title="ALERTAS" style={styles.section} />
+              <ListRow
+                icon="notification"
+                title="Alertas de finca"
+                subtitle="Aviso al llegar o salir de una parcela guardada (Android)"
+                onPress={() => {
+                  onClose();
+                  onOpenGeofenceModal();
+                }}
               />
-              <View style={styles.dniButtonsRow}>
-                <TouchableOpacity
-                  style={[styles.btnPrimary, { backgroundColor: colors.primary }]}
-                  onPress={handleSaveDniClick}
-                >
-                  <Text style={[styles.btnPrimaryText, { color: colors.primaryText }]}>
-                    Guardar NIF
-                  </Text>
-                </TouchableOpacity>
-                {!!savedDni && (
-                  <TouchableOpacity
-                    style={[
-                      styles.btnDanger,
-                      { backgroundColor: colors.dangerBg, borderColor: colors.dangerBorder },
-                    ]}
-                    onPress={handleClearDniClick}
-                  >
-                    <Text style={[styles.btnDangerText, { color: colors.danger }]}>Borrar</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
+            </>
+          )}
 
-            {/* Versión y Actualizaciones */}
-            <Text style={[styles.sectionLabel, { color: colors.textMuted, marginTop: 16 }]}>
-              APLICACIÓN
-            </Text>
-            <View
-              style={[
-                styles.box,
-                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.rowBetween}>
-                <Text style={[styles.boxTitle, { color: colors.text }]}>
-                  GeoCatastro v{appVersion}
-                </Text>
-                <TouchableOpacity
-                  style={[
-                    styles.btnUpdate,
-                    { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
-                  ]}
-                  onPress={() => checkAppUpdate(appVersion, true)}
-                >
-                  <Text style={[styles.btnUpdateText, { color: colors.primary }]}>
-                    🔄 Comprobar
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </ScrollView>
-
-          <TouchableOpacity
-            style={[styles.btnCloseFooter, { backgroundColor: colors.primary }]}
-            onPress={onClose}
+          <SectionHeader title="PRIVACIDAD Y ACCESO" style={styles.section} />
+          <View
+            style={[styles.box, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
           >
-            <Text style={[styles.btnCloseFooterText, { color: colors.primaryText }]}>Cerrar</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
+            <View style={styles.row}>
+              <Icon name="security" size={20} color={colors.success} />
+              <View style={styles.rowText}>
+                <Text style={[TYPOGRAPHY.bodyStrong, { color: colors.text }]}>
+                  NIF / DNI para la Sede de Bizkaia
+                </Text>
+                <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>
+                  Se guarda cifrado en el dispositivo (Expo SecureStore) y solo se usa para
+                  autorrellenar el formulario oficial.
+                </Text>
+              </View>
+              {!!savedDni && <Badge label="Guardado" tone="success" icon="check" />}
+            </View>
+
+            <TextInput
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.borderStrong,
+                  color: colors.text,
+                },
+              ]}
+              placeholder="Ej: 12345678Z"
+              placeholderTextColor={colors.textMuted}
+              value={dniDraft}
+              onChangeText={setDniDraft}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={9}
+              accessibilityLabel="NIF o DNI"
+            />
+
+            <View style={styles.dniRow}>
+              <Button
+                title="Guardar"
+                icon="save"
+                onPress={saveDni}
+                disabled={!dniDraft.trim() || dniDraft.trim().toUpperCase() === savedDni}
+                style={styles.flex2}
+              />
+              {!!savedDni && (
+                <Button
+                  title="Borrar"
+                  icon="delete"
+                  variant="secondary"
+                  onPress={() => setConfirmClear(true)}
+                  style={styles.flex1}
+                />
+              )}
+            </View>
+          </View>
+
+          <SectionHeader title="APLICACIÓN" style={styles.section} />
+          <View
+            style={[styles.box, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+          >
+            <View style={styles.row}>
+              <Icon name="update" size={20} color={colors.primary} />
+              <View style={styles.rowText}>
+                <Text style={[TYPOGRAPHY.bodyStrong, { color: colors.text }]}>
+                  GeoCatastro {appVersion}
+                </Text>
+                <Text style={[TYPOGRAPHY.caption, { color: colors.textMuted }]}>
+                  Comprueba si hay una versión nueva publicada en GitHub.
+                </Text>
+              </View>
+            </View>
+            <Button
+              title="Buscar actualizaciones"
+              icon="refresh"
+              variant="secondary"
+              loading={checking}
+              onPress={checkUpdates}
+              fullWidth
+              style={styles.updateBtn}
+            />
+          </View>
+        </ScrollView>
+      </ModalSheet>
+
+      <ConfirmDialog
+        visible={!!updateAvailable}
+        title="Nueva versión disponible"
+        message={`Existe la versión ${updateAvailable?.latestTag || ''} de GeoCatastro. ¿Quieres descargarla ahora?`}
+        confirmLabel="Descargar"
+        icon="update"
+        onCancel={() => setUpdateAvailable(null)}
+        onConfirm={() => {
+          const target = updateAvailable;
+          setUpdateAvailable(null);
+          openUpdateDownload(target);
+        }}
+      />
+
+      <ConfirmDialog
+        visible={confirmClear}
+        title="Borrar NIF / DNI"
+        message="¿Quieres eliminar el NIF/DNI guardado en este dispositivo? Tendrás que volver a teclearlo para abrir fichas de Bizkaia."
+        confirmLabel="Borrar"
+        icon="delete"
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={() => {
+          setConfirmClear(false);
+          setDniDraft('');
+          onClearDni?.();
+        }}
+      />
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 18,
-  },
-  card: {
-    borderRadius: 16,
-    width: '100%',
-    maxWidth: 420,
-    padding: 18,
-    elevation: 10,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  closeBtnText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    letterSpacing: 0.8,
-    marginBottom: 8,
-  },
-  themeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  themePill: {
-    width: '48%',
-    paddingVertical: 9,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    alignItems: 'center',
-  },
-  themePillText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
+  scroll: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xl },
+  section: { paddingHorizontal: 0, marginTop: SPACING.md },
+  segmented: { marginTop: SPACING.xs },
+  hint: { marginTop: SPACING.sm },
   box: {
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: SPACING.md,
+    gap: SPACING.md,
   },
-  rowBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  boxTitle: {
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  boxSub: {
-    fontSize: 11,
-    marginTop: 2,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  rowText: { flex: 1, gap: 2 },
   input: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 14,
-    fontWeight: 'bold',
-    letterSpacing: 1.5,
+    height: 46,
+    borderRadius: RADIUS.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: SPACING.md,
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 2,
     textAlign: 'center',
   },
-  dniButtonsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
-  },
-  btnPrimary: {
-    flex: 2,
-    paddingVertical: 9,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  btnPrimaryText: {
-    fontWeight: 'bold',
-    fontSize: 12,
-  },
-  btnDanger: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  btnDangerText: {
-    fontWeight: 'bold',
-    fontSize: 12,
-  },
-  btnUpdate: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  btnUpdateText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  btnCloseFooter: {
-    marginTop: 16,
-    paddingVertical: 11,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  btnCloseFooterText: {
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
+  dniRow: { flexDirection: 'row', gap: SPACING.sm },
+  flex1: { flex: 1 },
+  flex2: { flex: 2 },
+  updateBtn: { marginTop: SPACING.xs },
 });
 
 export default SettingsModal;
