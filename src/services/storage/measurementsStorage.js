@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { normalizeParcelRef } from '../../utils/parcelRef';
 
 const MEASUREMENTS_STORAGE_KEY = '@catastro_saved_measurements_v1';
 
@@ -31,8 +32,13 @@ export const saveMeasurementsList = async (list) => {
 };
 
 /**
- * Guarda una nueva medición
- * @param {Object} data { mode: 'distance'|'area', points: Array<{lat, lng}>, stats: { distance, area, perimeter, pointsCount }, name: string, notes: string }
+ * Guarda una nueva medición.
+ *
+ * Si recibe datos de parcela (`parcelRef`, `parcelRefCat`, `parcelRef20`,
+ * `parcelName`) la medición queda asociada a esa finca y aparecerá en su
+ * dosier. La asociación es opcional: una medición suelta se guarda igual.
+ *
+ * @param {Object} data { mode: 'distance'|'area', points: Array<{lat, lng}>, stats: { distance, area, perimeter, pointsCount }, name: string, notes: string, parcelRef?: string, parcelRefCat?: string, parcelRef20?: string, parcelName?: string }
  */
 export const saveMeasurement = async (data, customName = '', notes = '') => {
   try {
@@ -43,6 +49,16 @@ export const saveMeasurement = async (data, customName = '', notes = '') => {
       data.mode === 'area'
         ? `Área: ${(data.stats?.area || 0) >= 10000 ? ((data.stats?.area || 0) / 10000).toFixed(2) + ' ha' : Math.round(data.stats?.area || 0) + ' m²'}`
         : `Distancia: ${(data.stats?.distance || 0) >= 1000 ? ((data.stats?.distance || 0) / 1000).toFixed(2) + ' km' : (data.stats?.distance || 0).toFixed(1) + ' m'}`;
+
+    const parcelRef = normalizeParcelRef(data.parcelRef || data.parcelRef20 || data.parcelRefCat);
+    const parcelLink = parcelRef
+      ? {
+          parcelRef,
+          parcelRefCat: normalizeParcelRef(data.parcelRefCat),
+          parcelRef20: normalizeParcelRef(data.parcelRef20),
+          parcelName: String(data.parcelName || '').trim(),
+        }
+      : {};
 
     const measurementItem = {
       id,
@@ -57,6 +73,7 @@ export const saveMeasurement = async (data, customName = '', notes = '') => {
       },
       notes: (notes || '').trim(),
       createdAt: data.createdAt || new Date().toISOString(),
+      ...parcelLink,
     };
 
     const existingIndex = current.findIndex((item) => item.id === id);

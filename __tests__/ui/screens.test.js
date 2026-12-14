@@ -143,6 +143,37 @@ describe('SaveMeasurementModal', () => {
     expect(screen.getByText(/5[.,]?000 m²/)).toBeTruthy();
     expect(screen.getByText(/4 vértices/)).toBeTruthy();
   });
+
+  test('muestra la parcela a la que se asociará la medición', () => {
+    renderThemed(
+      <SaveMeasurementModal
+        visible
+        onClose={jest.fn()}
+        measurementData={{
+          ...measurementData,
+          linkedParcel: {
+            parcelRef: '40059A023050510000QZ',
+            parcelName: 'Finca del río',
+          },
+        }}
+        onSave={jest.fn()}
+      />
+    );
+    expect(screen.getByText(/Se asociará a: Finca del río/)).toBeTruthy();
+    expect(screen.getByText(/dosier de esa parcela/)).toBeTruthy();
+  });
+
+  test('sin parcela asociada no muestra el aviso de asociación', () => {
+    renderThemed(
+      <SaveMeasurementModal
+        visible
+        onClose={jest.fn()}
+        measurementData={measurementData}
+        onSave={jest.fn()}
+      />
+    );
+    expect(screen.queryByText(/Se asociará a/)).toBeNull();
+  });
 });
 
 describe('DniModal', () => {

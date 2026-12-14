@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { gpsWalkTracker } from '../services/location/gpsWalkTracker';
 import { saveMeasurement } from '../services/storage/measurementsStorage';
 import { exportMeasurementToFormat, importGeoFile } from '../services/export/geoExporter';
 import { cadastreService } from '../services/cadastre/CadastreService';
+import { buildParcelLink, getMeasurementParcelLink } from '../utils/parcelRef';
 import { notify } from '../design/notify';
 
 const INITIAL_STATS = {
@@ -13,7 +14,7 @@ const INITIAL_STATS = {
   snapped: false,
 };
 
-export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
+export function useMeasurement({ mapViewerRef, onClearSelectedParcel, activeParcel = null }) {
   const [measureMode, setMeasureMode] = useState(null); // null | 'distance' | 'area'
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [measureStats, setMeasureStats] = useState(INITIAL_STATS);
@@ -24,16 +25,34 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
   const [saveMeasureModalVisible, setSaveMeasureModalVisible] = useState(false);
   const [savedMeasuresModalVisible, setSavedMeasuresModalVisible] = useState(false);
   const [pendingImportedMeasurement, setPendingImportedMeasurement] = useState(null);
+  // Parcela a la que se asociarán las mediciones de esta sesión de medida.
+  const [linkedParcel, setLinkedParcel] = useState(null);
+  const activeParcelRef = useRef(activeParcel);
+
+  useEffect(() => {
+    activeParcelRef.current = activeParcel;
+  }, [activeParcel]);
+
+  /**
+   * Captura la parcela abierta antes de que `onClearSelectedParcel` la
+   * borre al entrar en modo medición. Si no hay parcela activa se
+   * conserva la asociación ya capturada en esta sesión.
+   */
+  const captureActiveParcel = useCallback(() => {
+    const link = buildParcelLink(activeParcelRef.current);
+    if (link.parcelRef) setLinkedParcel(link);
+  }, []);
 
   const startMeasureMode = useCallback(
     (mode) => {
+      captureActiveParcel();
       onClearSelectedParcel?.();
       setMeasureMode(mode);
       setMeasureStats(INITIAL_STATS);
       setCurrentMeasurePoints([]);
       mapViewerRef.current?.postMessage({ type: 'SET_MEASURE_MODE', mode });
     },
-    [mapViewerRef, onClearSelectedParcel]
+    [mapViewerRef, onClearSelectedParcel, captureActiveParcel]
   );
 
   const exitMeasureMode = useCallback(() => {
@@ -45,6 +64,7 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
     setMeasureMode(null);
     setMeasureStats(INITIAL_STATS);
     setCurrentMeasurePoints([]);
+    setLinkedParcel(null);
     mapViewerRef.current?.postMessage({ type: 'SET_MEASURE_MODE', mode: null });
   }, [isWalkingRecording, mapViewerRef]);
 
@@ -143,6 +163,7 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
     const imported = await importGeoFile();
     if (!imported) return;
 
+    captureActiveParcel();
     onClearSelectedParcel?.();
     setMeasureMode(imported.mode);
     setMeasureStats(imported.stats);
@@ -160,46 +181,56 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
     // La pregunta de guardar se resuelve con un ConfirmDialog de la app,
     // no con un diálogo nativo.
     setPendingImportedMeasurement(imported);
-  }, [mapViewerRef, onClearSelectedParcel]);
+  }, [mapViewerRef, onClearSelectedParcel, captureActiveParcel]);
 
   const confirmSaveImportedMeasurement = useCallback(async () => {
     const imported = pendingImportedMeasurement;
     setPendingImportedMeasurement(null);
     if (!imported) return;
     try {
-      await saveMeasurement(imported, imported.name, imported.notes);
+      await saveMeasurement({ ...imported, ...linkedParcel }, imported.name, imported.notes);
       notify('Medición guardada en tu historial.', 'success', { title: 'Guardada' });
     } catch (e) {
       notify('No se pudo guardar la medición.', 'error', { title: 'Error' });
     }
-  }, [pendingImportedMeasurement]);
+  }, [pendingImportedMeasurement, linkedParcel]);
 
   const dismissImportedMeasurement = useCallback(() => setPendingImportedMeasurement(null), []);
 
   const handleSaveActiveMeasurement = useCallback(
     async (data) => {
       try {
+        const link = linkedParcel || buildParcelLink(activeParcelRef.current);
         await saveMeasurement(
           {
             ...data,
             mode: measureMode,
             points: currentMeasurePoints,
             stats: measureStats,
+            ...link,
           },
           data.name,
           data.notes
         );
-        notify('Medición guardada en tu historial.', 'success', { title: 'Guardada' });
+        notify(
+          link?.parcelRef
+            ? 'Medición guardada y asociada a la parcela.'
+            : 'Medición guardada en tu historial.',
+          'success',
+          { title: 'Guardada' }
+        );
       } catch (e) {
         notify('No se pudo guardar la medición.', 'error', { title: 'Error' });
       }
     },
-    [measureMode, currentMeasurePoints, measureStats]
+    [measureMode, currentMeasurePoints, measureStats, linkedParcel]
   );
 
   const handleLoadSavedMeasurement = useCallback(
     (item) => {
       onClearSelectedParcel?.();
+      const link = getMeasurementParcelLink(item);
+      setLinkedParcel(link.parcelRef ? link : null);
       setMeasureMode(item.mode);
       setMeasureStats(item.stats || INITIAL_STATS);
       setCurrentMeasurePoints(item.points || []);
@@ -257,6 +288,7 @@ export function useMeasurement({ mapViewerRef, onClearSelectedParcel }) {
     snapEnabled,
     measureStats,
     currentMeasurePoints,
+    linkedParcel,
     isWalkingRecording,
     walkMaxAccuracy,
     liveGpsAccuracy,

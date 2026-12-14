@@ -1,23 +1,35 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { cadastreService } from '../cadastre/CadastreService';
-import { getFavorites } from '../storage/favoritesStorage';
-import { getSavedMeasurements } from '../storage/measurementsStorage';
 import { photoToBase64Async } from '../storage/photoStorage';
+import { buildDossierHtml, getPhotoMimeType } from './dossierHtml';
 
 /**
- * Dosier de finca (fase 3.4.1 del plan).
+ * Dosier de finca (fases 3.4.1 y 3.4.3 del plan).
  *
  * Decisión de diseño tomada tras el análisis 3.4.0:
  * - NO se genera un PDF que imite un documento del Catastro.
  * - Se reúne lo que ya hay: ficha oficial descargable (si la región la
- *   ofrece), notas, fotos y mediciones propias.
+ *   ofrece), notas, fotos y mediciones propias asociadas a la parcela.
  * - Los PDF oficiales se re-descargan en el momento y NUNCA se reutiliza
  *   `Paths.cache`, porque el sistema puede purgarla. Además se comparten
  *   tal cual: no se modifican ni se fusionan, para no invalidar su firma.
+ * - El dosier propio es un **PDF de apoyo** (`expo-print`) con el aviso
+ *   visible de que no es una certificación catastral. Las fotos van
+ *   incrustadas en base64 porque en iOS el HTML impreso no puede leer
+ *   assets locales.
  */
 
 const DOSSIER_DIR = 'geocatastro_dosier';
+
+/** Tamaño A4 en puntos (72 ppp), el que usan expo-print y la impresión. */
+const A4_WIDTH_PT = 595;
+const A4_HEIGHT_PT = 842;
+
+/** Límites del PDF para que no se dispare el tamaño del HTML impreso. */
+const MAX_PHOTOS_IN_PDF = 6;
+const MAX_PHOTO_PAYLOAD_CHARS = 9_000_000;
 
 function getDossierDir() {
   const dir = new Directory(Paths.cache, DOSSIER_DIR);
@@ -62,74 +74,74 @@ export async function fetchOfficialFichaForParcel(parcel, region) {
   }
 }
 
-/** Escribe un bloque de texto legible con todo lo propio de la finca. */
-export function buildDossierSummary(parcel, { photosCount = 0, measurements = [] } = {}) {
-  const lines = [
-    'DOSIER DE FINCA · GeoCatastro',
-    '================================',
-    'Documento de apoyo generado por el usuario.',
-    'NO es una certificación catastral y no tiene validez legal.',
-    'Los datos oficiales son los de la Sede Electrónica del Catastro',
-    'o del catastro foral correspondiente.',
-    '',
-    `Generado: ${new Date().toLocaleString('es-ES')}`,
-    '',
-    'DATOS DE LA FINCA',
-    '-----------------',
-    `Nombre: ${parcel.customName || parcel.address || '-'}`,
-    `Dirección: ${parcel.address || '-'}`,
-    `Referencia catastral: ${parcel.ref20 || parcel.refCat || '-'}`,
-    `Superficie catastral: ${parcel.superficie || '-'}`,
-    `Uso: ${parcel.uso || '-'}`,
-    `Tipo: ${parcel.isRustic ? 'Rústica' : 'Urbana'}`,
-  ];
+/**
+ * Lee las fotos de la parcela y las convierte en data URIs incrustables.
+ * Las que pesan demasiado (>4 MB), no existen o superan el cupo del PDF se
+ * cuentan en `omitted`.
+ */
+async function collectInlinePhotos(photos = []) {
+  const inlinePhotos = [];
+  let omitted = 0;
+  let budget = MAX_PHOTO_PAYLOAD_CHARS;
 
-  if (parcel.lat && parcel.lon) {
-    lines.push(
-      `Coordenadas WGS84: ${Number(parcel.lat).toFixed(6)}, ${Number(parcel.lon).toFixed(6)}`
-    );
-  }
-
-  if (parcel.notes) {
-    lines.push('', 'NOTAS PRIVADAS', '--------------', parcel.notes);
-  }
-
-  lines.push(
-    '',
-    'FOTOS',
-    '-----',
-    photosCount > 0 ? `${photosCount} foto(s) adjunta(s)` : 'Sin fotos'
-  );
-
-  lines.push('', 'MEDICIONES PROPIAS', '------------------');
-  if (measurements.length === 0) {
-    lines.push('No se han adjuntado mediciones a este dosier.');
-  } else {
-    measurements.forEach((m) => {
-      const area = m.stats?.area ? `${(m.stats.area / 10000).toFixed(2)} ha` : '';
-      const perim = m.stats?.perimeter ? `${Math.round(m.stats.perimeter)} m de perímetro` : '';
-      lines.push(`- ${m.name}${area ? ` · ${area}` : ''}${perim ? ` · ${perim}` : ''}`);
-      if (m.notes) lines.push(`  ${m.notes}`);
+  for (let i = 0; i < photos.length; i += 1) {
+    const ph = photos[i];
+    if (!ph?.uri || inlinePhotos.length >= MAX_PHOTOS_IN_PDF) {
+      omitted += 1;
+      continue;
+    }
+    const encoded = await photoToBase64Async(ph.uri);
+    if (encoded.skipped || !encoded.base64Data || encoded.base64Data.length > budget) {
+      omitted += 1;
+      continue;
+    }
+    budget -= encoded.base64Data.length;
+    inlinePhotos.push({
+      src: `data:${getPhotoMimeType(ph.name || ph.uri)};base64,${encoded.base64Data}`,
+      caption: ph.name || `Foto ${inlinePhotos.length + 1}`,
     });
   }
 
-  lines.push(
-    '',
-    'AVISO',
-    '-----',
-    'Este documento reúne información de titularidad pública y datos',
-    'privados del usuario. Compártelo solo con quien debas.'
-  );
-
-  return lines.join('\n');
+  return { inlinePhotos, omitted };
 }
 
 /**
- * Prepara el dosier: descarga la ficha oficial si existe, escribe el
- * resumen de datos propios y las fotos, y abre el diálogo de compartir
- * del sistema con todos los archivos.
+ * Genera el PDF propio del dosier a partir del HTML y lo deja en la
+ * carpeta del dosier con un nombre legible. Si copiar falla, devuelve
+ * el archivo temporal que crea `expo-print`.
+ */
+function saveDossierPdf(dir, fileName, html) {
+  // Sin `margins`: los márgenes los pone el propio HTML (padding del body y
+  // `@page { margin: 0 }`), que se comporta igual en iOS y Android. La opción
+  // `margins` solo existe en iOS y sumaría un segundo margen.
+  return Print.printToFileAsync({
+    html,
+    width: A4_WIDTH_PT,
+    height: A4_HEIGHT_PT,
+  }).then(async (printed) => {
+    const printedUri = printed?.uri;
+    if (!printedUri) return null;
+    try {
+      const destFile = new File(dir, fileName);
+      const srcFile = new File(printedUri);
+      await srcFile.copy(destFile, { overwrite: true });
+      return destFile.uri;
+    } catch (e) {
+      return printedUri;
+    }
+  });
+}
+
+/**
+ * Prepara el dosier: descarga la ficha oficial si existe, genera el PDF
+ * de datos propios (con notas, fotos y mediciones de la parcela) y abre
+ * el diálogo de compartir del sistema con los archivos.
  *
- * @returns {Promise<{success:boolean, files:string[], officialPdf:boolean, message?:string}>}
+ * @param {Object} parcel  ficha de la parcela o favorito
+ * @param {Object} [options]
+ * @param {string} [options.region]
+ * @param {Array}  [options.measurements] mediciones asociadas a la parcela
+ * @returns {Promise<{success:boolean, files:string[], officialPdf:boolean, measurementsCount?:number, message?:string}>}
  */
 export async function shareParcelDossier(parcel, { region, measurements = [] } = {}) {
   try {
@@ -137,6 +149,7 @@ export async function shareParcelDossier(parcel, { region, measurements = [] } =
     const files = [];
     const stamp = Date.now();
     const baseName = safeName(parcel.customName || parcel.ref20 || parcel.refCat, 'finca');
+    const linkedMeasurements = Array.isArray(measurements) ? measurements : [];
 
     // 1) Ficha oficial (re-descargada, nunca desde caché)
     const official = await fetchOfficialFichaForParcel(parcel, region);
@@ -147,46 +160,55 @@ export async function shareParcelDossier(parcel, { region, measurements = [] } =
       files.push(pdfFile.uri);
     }
 
-    // 2) Resumen de datos propios
-    const photos = parcel.photos || [];
-    const summary = buildDossierSummary(parcel, { photosCount: photos.length, measurements });
-    const txtFile = new File(dir, `${baseName}_datos_propios_${stamp}.txt`);
-    txtFile.create({ intermediates: true, overwrite: true });
-    txtFile.write(summary);
-    files.push(txtFile.uri);
+    // 2) Fotos en base64 para incrustarlas en el PDF
+    const photos = Array.isArray(parcel.photos) ? parcel.photos : [];
+    const { inlinePhotos, omitted } = await collectInlinePhotos(photos);
 
-    // 3) Fotos (solo las que se pueden leer; las >4 MB se omiten aquí)
-    for (let i = 0; i < photos.length; i += 1) {
-      const ph = photos[i];
-      if (!ph?.uri) continue;
-      const encoded = await photoToBase64Async(ph.uri);
-      if (encoded.skipped || !encoded.base64Data) continue;
-      const ext = String(ph.name || '').match(/\.(jpe?g|png|webp)$/i)?.[0] || '.jpg';
-      const photoFile = new File(dir, `${baseName}_foto_${i + 1}_${stamp}${ext}`);
-      photoFile.create({ intermediates: true, overwrite: true });
-      photoFile.write(encoded.base64Data, { encoding: 'base64' });
-      files.push(photoFile.uri);
+    // 3) PDF propio (documento de apoyo, no oficial)
+    const html = buildDossierHtml(parcel, {
+      region,
+      measurements: linkedMeasurements,
+      photos: inlinePhotos,
+      omittedPhotos: omitted,
+      officialFichaTitle: official?.title || '',
+      generatedAt: new Date(),
+    });
+    const dossierUri = await saveDossierPdf(dir, `${baseName}_dosier_${stamp}.pdf`, html);
+    if (dossierUri) files.push(dossierUri);
+
+    if (files.length === 0) {
+      return {
+        success: false,
+        files: [],
+        officialPdf: false,
+        message: 'No se pudo generar el PDF del dosier.',
+      };
     }
 
     if (!(await Sharing.isAvailableAsync())) {
-      return { success: false, files, officialPdf: !!official, message: 'Compartir no disponible' };
+      return {
+        success: false,
+        files,
+        officialPdf: !!official,
+        message: 'Compartir no disponible',
+      };
     }
 
     // Compartir: el sistema acepta un archivo cada vez; se encadenan
     // para que el usuario elija destino de cada pieza.
     for (const uri of files) {
-      // eslint-disable-next-line no-await-in-loop
       await Sharing.shareAsync(uri, {
-        mimeType: uri.endsWith('.pdf')
-          ? 'application/pdf'
-          : uri.endsWith('.txt')
-            ? 'text/plain'
-            : 'image/jpeg',
+        mimeType: 'application/pdf',
         dialogTitle: 'Dosier de finca GeoCatastro',
       });
     }
 
-    return { success: true, files, officialPdf: !!official };
+    return {
+      success: true,
+      files,
+      officialPdf: !!official,
+      measurementsCount: linkedMeasurements.length,
+    };
   } catch (e) {
     return { success: false, files: [], officialPdf: false, message: e?.message || 'Error' };
   }

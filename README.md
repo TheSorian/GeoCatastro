@@ -33,7 +33,7 @@
   - **Bizkaia:** Autorrelleno inteligente directo por **Número Fijo (`NF`)** o **Bien Inmueble (`BI` 16 dígitos)** con resaltado persistente y descarga de PDF nativo.
   - **Gipuzkoa y Estatal:** Apertura directa de fincas/inmuebles con detección automática urbana/rústica.
 - 📚 **Dosier de finca e Historial:**
-  - **📁 Dosier de finca:** reúne la ficha oficial del Catastro (cuando la región la ofrece) con tus notas, fotos y mediciones, y lo comparte en un solo gesto. Incluye aviso de que _no es una certificación catastral_.
+  - **📁 Dosier de finca:** genera un **PDF de apoyo** con los datos de la finca, tus notas, fotos y las **mediciones guardadas asociadas a esa parcela** (al medir desde una ficha, la medición queda vinculada a ella). Si la región ofrece ficha oficial en PDF (Álava, Navarra, Bizkaia), se re-descarga y se comparte aparte, sin modificar. Incluye aviso visible de que _no es una certificación catastral_.
   - **🕘 Parcelas recientes:** historial local de las últimas fincas abiertas, con marca de favorito y borrado individual.
   - **⚖️ Comparador:** dos fincas favoritas lado a lado con superficie, uso, tipo y distancia entre sus centros.
   - **🔔 Alertas de finca (Android):** aviso local al llegar o salir de una parcela guardada, con radio configurable.

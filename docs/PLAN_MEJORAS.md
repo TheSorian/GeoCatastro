@@ -269,8 +269,8 @@ Implementado en la rama `arena/13cd9965-geocatastro`, en commits por fase:
 | 3.2 — Historial de parcelas | ✅ | `visitedParcelsStorage` (25 entradas, dedup) + `RecentParcelsModal` desde el buscador, con marca de favorito. |
 | 3.3 — Comparador | ✅ | `CompareParcelsModal` desde favoritos: referencia, dirección, superficie, uso, tipo y distancia entre centros. |
 | 3.4.2 — Datos oficiales | ✅ | `ant`, `cpt` y `lcons` ya se parsean y se muestran en la ficha. |
-| 3.4.1 — Dosier de finca | ✅ | `parcelDossier`: ficha oficial re-descargada + notas + fotos + mediciones, compartido con `expo-sharing`, con aviso de que no es certificación. |
-| 3.4.3 — PDF de apoyo | ⏸️ No hecho | Aplazado a propósito hasta ver uso real del dosier, como marca el plan. |
+| 3.4.1 — Dosier de finca | ✅ | `parcelDossier`: ficha oficial re-descargada + PDF propio con notas, fotos y mediciones asociadas a la parcela (`parcelRef`), compartido con `expo-sharing`, con aviso de que no es certificación. |
+| 3.4.3 — PDF de apoyo | ✅ | `dossierHtml` + `expo-print`: PDF A4 con datos de la finca, notas, fotos en base64, mediciones asociadas y comparación superficie GPS vs. catastral. Aviso legal en cabecera y pie de cada página; nunca imita ni fusiona documentos oficiales. |
 | 3.5 — Geocercas | ✅ (solo Android) | `expo-location`+`expo-task-manager`+`expo-notifications`, modal con radio e interruptor, permisos en `app.json`. |
 | 3.6 — Onboarding | ✅ | Tres tarjetas, una sola vez, se puede saltar. |
 | 4.1 — TypeScript | 🟡 Base | `tsconfig` con `allowJs` y `tsc --noEmit` en verde. Renombrar archivos queda pendiente. |

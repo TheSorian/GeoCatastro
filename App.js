@@ -168,6 +168,7 @@ function GeoCatastroApp() {
   const measurement = useMeasurement({
     mapViewerRef,
     onClearSelectedParcel: cadastre.clearSelectedParcel,
+    activeParcel: cadastre.currentFavoriteData || cadastre.parcelDetails,
   });
 
   const liveLoc = useLiveLocation({
@@ -298,6 +299,7 @@ function GeoCatastroApp() {
           startMeasureMode={measurement.startMeasureMode}
           exitMeasureMode={measurement.exitMeasureMode}
           measureStats={measurement.measureStats}
+          linkedParcel={measurement.linkedParcel}
           snapEnabled={measurement.snapEnabled}
           toggleSnap={measurement.toggleSnap}
           undoMeasurePoint={measurement.undoMeasurePoint}
@@ -467,6 +469,7 @@ function GeoCatastroApp() {
           mode: measurement.measureMode,
           points: measurement.currentMeasurePoints,
           stats: measurement.measureStats,
+          linkedParcel: measurement.linkedParcel,
         }}
         onSave={measurement.handleSaveActiveMeasurement}
       />

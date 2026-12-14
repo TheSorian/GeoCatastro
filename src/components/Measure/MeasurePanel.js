@@ -30,6 +30,7 @@ const MeasurePanel = ({
   startMeasureMode,
   exitMeasureMode,
   measureStats,
+  linkedParcel = null,
   snapEnabled,
   toggleSnap,
   undoMeasurePoint,
@@ -113,6 +114,13 @@ const MeasurePanel = ({
         </Text>
 
         <View style={styles.badgeRow}>
+          {!!linkedParcel?.parcelRef && (
+            <Badge
+              tone="primary"
+              icon="pin"
+              label={`Se guardará en ${linkedParcel.parcelName || linkedParcel.parcelRef}`}
+            />
+          )}
           {isWalkingRecording && (
             <Badge
               tone="danger"
