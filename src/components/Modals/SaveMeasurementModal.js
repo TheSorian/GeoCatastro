@@ -26,6 +26,7 @@ const SaveMeasurementModal = ({ visible, onClose, measurementData, onSave }) => 
 
   const stats = measurementData?.stats || {};
   const isArea = measurementData?.mode === 'area';
+  const linkedParcel = measurementData?.linkedParcel || null;
 
   const handleSave = () => {
     if (!name.trim()) {
@@ -72,6 +73,24 @@ const SaveMeasurementModal = ({ visible, onClose, measurementData, onSave }) => 
             label={`${stats.pointsCount || measurementData?.points?.length || 0} vértices`}
           />
         </View>
+
+        {!!linkedParcel?.parcelRef && (
+          <View
+            style={[
+              styles.linkBox,
+              { backgroundColor: colors.primaryBg, borderColor: colors.primaryBorder },
+            ]}
+          >
+            <Badge
+              icon="parcel"
+              tone="primary"
+              label={`Se asociará a: ${linkedParcel.parcelName || linkedParcel.parcelRef}`}
+            />
+            <Text style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}>
+              Aparecerá en el dosier de esa parcela.
+            </Text>
+          </View>
+        )}
 
         <Text style={[TYPOGRAPHY.label, styles.label, { color: colors.textMuted }]}>NOMBRE</Text>
         <TextInput
@@ -124,6 +143,13 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     padding: SPACING.md,
     marginBottom: SPACING.sm,
+  },
+  linkBox: {
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: SPACING.sm,
+    marginBottom: SPACING.sm,
+    gap: SPACING.xs,
   },
   label: { marginTop: SPACING.md, marginBottom: SPACING.xs },
   input: {

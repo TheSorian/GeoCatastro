@@ -30,7 +30,7 @@ const SLIDES = [
   {
     icon: 'document',
     title: 'Dosier y ficha oficial',
-    body: 'Reúne la ficha oficial del Catastro con tus fotos y notas, y compártela desde el móvil.',
+    body: 'Genera un dosier en PDF con tus notas, fotos y mediciones, junto a la ficha oficial si está disponible.',
   },
 ];
 

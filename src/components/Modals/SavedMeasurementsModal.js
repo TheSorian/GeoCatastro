@@ -69,7 +69,9 @@ const SavedMeasurementsModal = ({ visible, onClose, onLoadMeasurement }) => {
     const term = filterText.trim().toLowerCase();
     if (!term) return measurements;
     return measurements.filter((m) =>
-      [m.name, m.notes].filter(Boolean).some((v) => String(v).toLowerCase().includes(term))
+      [m.name, m.notes, m.parcelName, m.parcelRef]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(term))
     );
   }, [measurements, filterText]);
 
@@ -95,7 +97,7 @@ const SavedMeasurementsModal = ({ visible, onClose, onLoadMeasurement }) => {
           <Icon name="search" size={18} color={colors.textMuted} />
           <TextInput
             style={[styles.searchInput, { color: colors.text }]}
-            placeholder="Filtrar por nombre o notas"
+            placeholder="Filtrar por nombre, notas o parcela"
             placeholderTextColor={colors.textMuted}
             value={filterText}
             onChangeText={setFilterText}
@@ -165,6 +167,14 @@ const SavedMeasurementsModal = ({ visible, onClose, onLoadMeasurement }) => {
                       label={`${item.points?.length || stats.pointsCount || 0} puntos`}
                       size="sm"
                     />
+                    {!!item.parcelRef && (
+                      <Chip
+                        icon="parcel"
+                        tone="primary"
+                        label={item.parcelName || item.parcelRef}
+                        size="sm"
+                      />
+                    )}
                   </View>
 
                   {!!item.notes && (

@@ -25,6 +25,8 @@ import {
   useToast,
 } from '../../design';
 import { shareParcelDossier } from '../../services/export/parcelDossier';
+import { getSavedMeasurements } from '../../services/storage/measurementsStorage';
+import { filterMeasurementsByParcel } from '../../utils/parcelRef';
 import { SPACING, TYPOGRAPHY, RADIUS, TOUCH_TARGET, ELEVATION } from '../../design/tokens';
 
 /**
@@ -127,16 +129,35 @@ const ParcelDetailsSheet = ({
   const handleDossier = async () => {
     setDossierBusy(true);
     try {
-      const target = currentFavoriteData || parcelDetails;
-      const res = await shareParcelDossier(target, { region: selectedRegion });
+      // Si la parcela está en favoritos, sus notas/fotos/nombre mandan, pero
+      // se completan con los datos oficiales de la ficha abierta (tipo, uso,
+      // antigüedad…) que el favorito no guarda.
+      const target = currentFavoriteData
+        ? { ...parcelDetails, ...currentFavoriteData }
+        : parcelDetails;
+      // Mediciones propias guardadas que pertenecen a esta parcela. Se leen
+      // las referencias de la ficha oficial abierta para no depender de que
+      // el favorito las tenga completas.
+      const allMeasurements = await getSavedMeasurements();
+      const measurements = filterMeasurementsByParcel(allMeasurements, {
+        ref20: parcelDetails.ref20 || target.ref20,
+        refCat: parcelDetails.refCat || target.refCat,
+        id: target.id,
+      });
+      const res = await shareParcelDossier(target, { region: selectedRegion, measurements });
       if (res.success) {
-        toast.show(
-          res.officialPdf
-            ? 'Ficha oficial y datos propios preparados.'
-            : 'Datos propios preparados. Esta región no ofrece PDF directo.',
-          res.officialPdf ? 'success' : 'info',
-          { title: 'Dosier de finca' }
-        );
+        const measPart = measurements.length ? ` con ${measurements.length} medición(es)` : '';
+        if (res.officialPdf) {
+          toast.show(`Dosier PDF${measPart} y ficha oficial preparados.`, 'success', {
+            title: 'Dosier de finca',
+          });
+        } else {
+          toast.show(
+            `Dosier PDF${measPart} preparado. Esta región no ofrece ficha oficial directa.`,
+            'info',
+            { title: 'Dosier de finca' }
+          );
+        }
       } else {
         toast.show(res.message || 'No se pudo preparar el dosier.', 'error');
       }
