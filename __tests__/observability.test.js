@@ -43,9 +43,9 @@ describe('scrubEvent', () => {
 
   test('filtra tags con datos de fincas', () => {
     const event = scrubEvent({
-      tags: { refCat: '40059A02305051', screen: 'home', lat: '41.7', version: '3.2.0' },
+      tags: { refCat: '40059A02305051', screen: 'home', lat: '41.7', version: '4.0.0' },
     });
-    expect(event.tags).toEqual({ screen: 'home', version: '3.2.0' });
+    expect(event.tags).toEqual({ screen: 'home', version: '4.0.0' });
   });
 
   test('limpia los breadcrumbs', () => {

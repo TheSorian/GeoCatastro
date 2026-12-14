@@ -22,7 +22,6 @@ import {
   IconButton,
   ListRow,
   SectionHeader,
-  SegmentedControl,
   useToast,
 } from '../../design';
 import { shareParcelDossier } from '../../services/export/parcelDossier';
@@ -44,12 +43,6 @@ const REGIONS = [
   { key: 'VI', label: 'Álava', icon: 'pin' },
   { key: 'BI', label: 'Bizkaia', icon: 'pin' },
   { key: 'SS', label: 'Gipuzkoa', icon: 'pin' },
-];
-
-const FILTER_OPTIONS = [
-  { value: 'all', label: 'Todos' },
-  { value: 'urban', label: 'Urbanos' },
-  { value: 'rustic', label: 'Rústicos' },
 ];
 
 const ParcelDetailsSheet = ({
@@ -77,20 +70,17 @@ const ParcelDetailsSheet = ({
   const { colors } = useAppTheme();
   const toast = useToast();
   const [subparcelFilter, setSubparcelFilter] = useState('');
-  const [kindFilter, setKindFilter] = useState('all');
   const [dossierBusy, setDossierBusy] = useState(false);
 
   const filteredSubparcels = useMemo(() => {
-    let list = Array.isArray(subparcels) ? subparcels : [];
-    if (kindFilter === 'rustic') list = list.filter((s) => s.isRustic);
-    if (kindFilter === 'urban') list = list.filter((s) => !s.isRustic);
+    const list = Array.isArray(subparcels) ? subparcels : [];
     const term = subparcelFilter.trim().toLowerCase();
     if (!term) return list;
     return list.filter((sub) => {
       const haystack = [sub.address, sub.interior, sub.ref20].join(' ').toLowerCase();
       return haystack.includes(term);
     });
-  }, [subparcels, subparcelFilter, kindFilter]);
+  }, [subparcels, subparcelFilter]);
 
   if (!parcelDetails) return null;
 
@@ -336,15 +326,6 @@ const ParcelDetailsSheet = ({
                 }
               />
 
-              <View style={styles.filterRow}>
-                <SegmentedControl
-                  options={FILTER_OPTIONS}
-                  value={kindFilter}
-                  onChange={setKindFilter}
-                  style={styles.segmented}
-                />
-              </View>
-
               <View
                 style={[
                   styles.searchBox,
@@ -483,8 +464,6 @@ const styles = StyleSheet.create({
   actionsSpacer: { flex: 1 },
   actionMain: { marginTop: SPACING.lg },
   subparcelsWrap: { flex: 1, marginTop: SPACING.sm },
-  filterRow: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.sm },
-  segmented: { alignSelf: 'stretch' },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',

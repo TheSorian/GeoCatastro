@@ -1,7 +1,7 @@
 # Plan de mejoras de GeoCatastro (v4)
 
 > Estado: **propuesta pendiente de aprobación**. No se ha modificado código de la app.
-> Rama de trabajo: `arena/13cd9965-geocatastro` · base `6e683b0` · app 3.2.0 (Expo SDK 57).
+> Rama de trabajo: `arena/13cd9965-geocatastro` · base `6e683b0` · app 4.0.0 (Expo SDK 57).
 
 Este documento sustituye al plan anterior e incorpora las decisiones del usuario:
 

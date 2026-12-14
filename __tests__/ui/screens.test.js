@@ -74,13 +74,13 @@ describe('SettingsModal', () => {
     onClearDni: jest.fn(),
     showFavoritesOnMap: false,
     onToggleFavoritesOnMap: jest.fn(),
-    appVersion: '3.2.0',
+    appVersion: '4.0.0',
   };
 
   test('renderiza y muestra la versión de la app', () => {
     renderThemed(<SettingsModal {...baseProps} />);
     expect(screen.getByText('Ajustes')).toBeTruthy();
-    expect(screen.getAllByText(/3\.2\.0/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/4\.0\.0/).length).toBeGreaterThan(0);
   });
 
   test('permite cerrar desde el pie de la hoja', () => {
